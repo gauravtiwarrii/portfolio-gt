@@ -1,95 +1,83 @@
-import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { createHash } from "node:crypto";
+import { Resend } from "resend";
+import { profile } from "@/data/profile";
+import type { ContactFields, ContactResponse } from "@/lib/contact";
+import { contactRequest } from "@/lib/contact-rules";
+import { serverEnv } from "@/lib/env";
+import { clientKey, rateLimit, readJson, releaseLimit, sameOrigin } from "@/lib/rate-limit";
 
-const TO_EMAIL = "igauravtiwari1096@gmail.com";
-const messagesFile = path.join(process.cwd(), "data/messages.json");
+const MAX_BODY = 12_000;
+/** Nobody fills in five fields in under two seconds. */
+const MIN_ELAPSED = 2000;
 
-/** Submitted text lands inside an HTML email — escape before interpolating. */
-function esc(value: string) {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
+const reply = (body: ContactResponse, status: number, headers?: HeadersInit) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
-function saveToFile(entry: object) {
-    try {
-        const dataDir = path.join(process.cwd(), "data");
-        if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-        let messages: object[] = [];
-        if (fs.existsSync(messagesFile)) {
-            messages = JSON.parse(fs.readFileSync(messagesFile, "utf8"));
-        }
-        messages.unshift(entry);
-        fs.writeFileSync(messagesFile, JSON.stringify(messages, null, 2));
-    } catch {
-        // Non-critical — best-effort backup only
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) {
+    return reply({ ok: false, error: "failed", message: "That request didn't come from this site." }, 403);
+  }
+
+  const parsed = contactRequest.safeParse(await readJson(request, MAX_BODY));
+  if (!parsed.success) {
+    const fields: Partial<Record<keyof ContactFields, string>> = {};
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0] as keyof ContactFields;
+      fields[field] ??= issue.message;
     }
-}
+    return reply({ ok: false, error: "invalid", message: "Check the highlighted fields and send again.", fields }, 422);
+  }
 
-export async function POST(req: NextRequest) {
-    const body = await req.json();
-    const { name, email, message } = body;
+  const { website, elapsed, ...fields } = parsed.data;
+  if (website || elapsed < MIN_ELAPSED) {
+    // Say plainly that nothing was sent. A person who trips this can email instead.
+    return reply(
+      { ok: false, error: "failed", message: "This looked automated, so it wasn't sent. Please email me instead." },
+      400,
+    );
+  }
 
-    if (!name || !email || !message) {
-        return NextResponse.json({ error: "All fields are required." }, { status: 400 });
-    }
+  const { RESEND_API_KEY, CONTACT_FROM, CONTACT_TO } = serverEnv();
+  if (!RESEND_API_KEY) {
+    return reply(
+      { ok: false, error: "not_configured", message: "This form can't send email yet. Please email me instead." },
+      503,
+    );
+  }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        return NextResponse.json({ error: "Please enter a valid email." }, { status: 400 });
-    }
+  const limit = await rateLimit(`contact:${clientKey(request)}`, 4, 3600);
+  if (!limit.ok) {
+    return reply(
+      { ok: false, error: "rate_limited", message: "That's a few messages in a short time. Try again later, or email me." },
+      429,
+      { "Retry-After": String(limit.retryAfter) },
+    );
+  }
 
-    const entry = {
-        id: Date.now().toString(),
-        name: name.trim(),
-        email: email.trim(),
-        message: message.trim(),
-        receivedAt: new Date().toISOString(),
-        read: false,
-    };
+  // The same message twice within an hour is a double click, not a second message.
+  const digest = createHash("sha256").update(JSON.stringify(fields)).digest("hex");
+  const repeat = await rateLimit(`contact-copy:${digest}`, 1, 3600);
+  if (!repeat.ok) {
+    return reply({ ok: false, error: "duplicate", message: "I already have this exact message. No need to send it again." }, 409);
+  }
 
-    // ── Attempt Resend delivery ──────────────────────────────────────
-    const apiKey = process.env.RESEND_API_KEY;
-    if (apiKey) {
-        try {
-            const { Resend } = await import("resend");
-            const resend = new Resend(apiKey);
-
-            const { error } = await resend.emails.send({
-                from: "Portfolio Contact <onboarding@resend.dev>",
-                to: [TO_EMAIL],
-                replyTo: email.trim(),
-                subject: `[Portfolio] New message from ${name.trim()}`,
-                text: `Name:    ${name.trim()}\nEmail:   ${email.trim()}\n\nMessage:\n${message.trim()}`,
-                html: `
-                    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#ffffff;color:#171717;padding:32px;max-width:560px">
-                      <p style="margin:0 0 24px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#737373">New message via hellogaurav.me</p>
-                      <table style="width:100%;border-collapse:collapse;font-size:14px">
-                        <tr><td style="color:#737373;padding:6px 0;width:72px">From</td><td style="color:#171717">${esc(name.trim())} &lt;${esc(email.trim())}&gt;</td></tr>
-                        <tr><td style="color:#737373;padding:6px 0">Received</td><td style="color:#171717">${new Date().toISOString()}</td></tr>
-                      </table>
-                      <hr style="border:none;border-top:1px solid #e5e5e5;margin:24px 0"/>
-                      <div style="font-size:15px;line-height:1.7;white-space:pre-wrap">${esc(message.trim())}</div>
-                    </div>`,
-            });
-
-            saveToFile(entry);
-
-            if (error) {
-                return NextResponse.json({ error: error.message }, { status: 500 });
-            }
-            return NextResponse.json({ success: true });
-        } catch (err) {
-            // Fall through to file-only mode
-            console.error("Resend error:", err);
-        }
-    }
-
-    // ── No API key — save locally only (dev mode) ────────────────────
-    saveToFile(entry);
-    console.log("[Contact] No RESEND_API_KEY — saved locally:", entry);
-    return NextResponse.json({ success: true });
+  try {
+    const { error } = await new Resend(RESEND_API_KEY).emails.send(
+      {
+        from: CONTACT_FROM ?? "Portfolio Contact <onboarding@resend.dev>",
+        to: [CONTACT_TO ?? profile.email],
+        replyTo: fields.email,
+        subject: `[Portfolio] ${fields.opportunity}: ${fields.subject}`,
+        text: `${fields.message}\n\n${fields.name}\n${fields.email}\n${fields.opportunity}`,
+      },
+      { idempotencyKey: digest },
+    );
+    if (error) throw new Error(error.name);
+    return reply({ ok: true }, 200);
+  } catch (error) {
+    // Log the kind of failure, never the visitor's message.
+    console.error("Contact email failed:", error instanceof Error ? error.message : "unknown error");
+    await releaseLimit(`contact-copy:${digest}`);
+    return reply({ ok: false, error: "failed", message: "Your message wasn't sent. Try again, or email me instead." }, 502);
+  }
 }

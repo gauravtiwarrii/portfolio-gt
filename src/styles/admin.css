@@ -1,0 +1,181 @@
+/* The private article editor. Quiet on purpose: it's a tool, not a showcase. */
+@layer components {
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn-danger:hover {
+    background: color-mix(in srgb, var(--danger) 88%, #000);
+  }
+
+  .admin-login {
+    width: min(26rem, 100% - 2.5rem);
+    margin-inline: auto;
+    padding-block: clamp(4rem, 18vh, 11rem) 4rem;
+    outline: none;
+  }
+
+  .admin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+  }
+
+  .admin-notice {
+    margin-bottom: 2rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--r-3);
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    color: var(--fg-2);
+  }
+
+  .admin-list {
+    border-top: 1px solid var(--line);
+  }
+
+  .admin-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem 2rem;
+    align-items: center;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-list li > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-list h2 {
+    font-size: 1.0625rem;
+    font-stretch: 108%;
+  }
+
+  .admin-list h2 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .admin-state {
+    font-size: 0.9375rem;
+    color: var(--fg-3);
+  }
+
+  .admin-state[data-state="live"] {
+    color: var(--green);
+  }
+
+  @media (min-width: 48rem) {
+    .admin-list li {
+      grid-template-columns: minmax(0, 1fr) 13rem 9rem;
+    }
+
+    .admin-list li > :first-child {
+      grid-column: auto;
+    }
+
+    .admin-list li > :last-child {
+      justify-content: flex-end;
+    }
+  }
+
+  .admin-dialog {
+    width: min(30rem, 100vw - 2rem);
+    margin: auto;
+    padding: 0;
+    border-radius: var(--r-4);
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+  }
+
+  .admin-dialog > div {
+    padding: 1.75rem;
+  }
+
+  .admin-dialog::backdrop {
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+  }
+
+  .admin-tools {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4rem;
+    margin-bottom: 1rem;
+    background: var(--bg);
+  }
+
+  .admin-tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    margin-top: 2rem;
+    padding: 0.25rem;
+    border-radius: var(--r-3);
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .admin-tabs button {
+    min-height: 2.25rem;
+    padding-inline: 1rem;
+    border-radius: var(--r-2);
+    color: var(--fg-2);
+  }
+
+  .admin-tabs button[aria-pressed="true"] {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+
+  .admin-panes {
+    display: grid;
+    gap: 2rem;
+    margin-top: 1rem;
+  }
+
+  .admin-write .field {
+    min-height: 32rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    resize: vertical;
+  }
+
+  .admin-preview .prose {
+    min-height: 32rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--r-3);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  @media (max-width: 74.99rem) {
+    .admin-panes[data-tab="write"] .admin-preview,
+    .admin-panes[data-tab="preview"] .admin-write,
+    .admin-preview .field-label {
+      display: none;
+    }
+  }
+
+  @media (min-width: 75rem) {
+    .admin-tabs {
+      display: none;
+    }
+
+    .admin-panes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 1.5rem;
+    }
+
+    .admin-write .field,
+    .admin-preview .prose {
+      height: calc(100dvh - 10rem);
+      overflow: auto;
+    }
+  }
+}

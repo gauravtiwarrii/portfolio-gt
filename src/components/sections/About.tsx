@@ -1,96 +1,103 @@
-import Image from "next/image";
-import { EDUCATION } from "@/data/site";
-import CertificatesSection from "@/components/sections/CertificatesSection";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Bio } from "@/components/about/Bio";
+import { Portrait } from "@/components/about/Portrait";
+import { Lines } from "@/components/motion/Lines";
+import { ResumeMenu } from "@/components/ui/ResumeMenu";
+import { bio, education, principles, profile } from "@/data/profile";
+import { formatDay } from "@/lib/format";
+import { getLastPush } from "@/lib/github";
 
-/* ───────────────────────────────────────────────────────────────
-   About — §18
+/** Straight from GitHub. When it can't be reached, the line is left out. */
+async function LastPush() {
+  const at = await getLastPush(profile.currently.repo);
+  return at ? (
+    <span>
+      Last public push <time dateTime={at}>{formatDay(at)}</time>
+    </span>
+  ) : null;
+}
 
-   Everything stated here is on the CV: the degree, the institution,
-   the graduation year, the CGPA, and the builds already listed
-   above. No employment, no clients, no years of experience.
-   ─────────────────────────────────────────────────────────────── */
-
-const FACTS = [
-  { label: "Degree", value: EDUCATION.degree },
-  { label: "Institution", value: EDUCATION.institution },
-  { label: "Graduating", value: EDUCATION.graduation },
-  { label: "CGPA", value: EDUCATION.cgpa },
-] as const;
-
-export default function About() {
+export function About({ as: Tag = "h2" }: { as?: "h1" | "h2" }) {
   return (
-    <section id="about" className="section" aria-labelledby="about-title">
+    <section id="about" className={Tag === "h1" ? "page-top pb-[var(--section)]" : "section"} aria-label="About">
       <div className="shell">
-        <span className="section__index">05 — About</span>
+        <Bio
+          paragraphs={bio}
+          title={
+            <Tag className="text-display">
+              <Lines>Curiosity turned into engineering.</Lines>
+            </Tag>
+          }
+          portrait={<Portrait first={Tag === "h1"} sizes="(min-width: 64rem) 27rem, (min-width: 40rem) 17rem, 92vw" />}
+          actions={
+            <>
+              <ResumeMenu size="md" />
+              <a href={profile.links.github} className="go">
+                GitHub
+              </a>
+              <a href={profile.links.linkedin} className="go">
+                LinkedIn
+              </a>
+              <a href={`mailto:${profile.email}`} className="go">
+                Email
+              </a>
+            </>
+          }
+        />
 
-        <div className="section__body">
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-            <div className="lg:col-span-7">
-              <h2
-                id="about-title"
-                className="section-title max-w-[22ch] font-medium"
-              >
-                Engineer. Builder. Problem Solver.
-              </h2>
-
-              <div className="mt-8 max-w-[62ch] space-y-5 text-[1.0625rem] leading-relaxed text-fg-muted">
-                <p>
-                  I&apos;m a final-year Computer Science engineering student at
-                  Lovely Professional University, graduating in 2027. Most of
-                  what I know about software came from building things that had
-                  to actually work — an expense splitter that has to survive
-                  concurrent edits, a crawler that has to survive its own
-                  workers dying, a pipeline that has to survive a broker
-                  restart.
-                </p>
-                <p>
-                  My interest sits one level below the interface. I like the
-                  part of the problem where you decide what the boundaries are:
-                  what runs synchronously and what gets queued, where state
-                  lives, what happens on the second attempt. A feature is
-                  finished when it behaves correctly on the unhappy path, not
-                  when it renders.
-                </p>
-                <p>
-                  The work splits across three areas that keep converging —
-                  full-stack product engineering, data platforms that move
-                  events into queryable models, and AI systems built as
-                  orchestrated graphs rather than single prompts. The builds
-                  listed above are where each of those was worked out in
-                  practice.
-                </p>
-              </div>
-
-              <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-line pt-8 sm:grid-cols-4">
-                {FACTS.map((fact) => (
-                  <div key={fact.label}>
-                    <dt className="mono text-[0.625rem] uppercase tracking-[0.16em] text-fg-faint">
-                      {fact.label}
-                    </dt>
-                    <dd className="mt-2 text-sm leading-snug text-fg">
-                      {fact.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="profile-frame relative aspect-[4/5] w-full max-w-[380px] overflow-hidden border border-line">
-                <Image
-                  src="/profile.png"
-                  alt="Gaurav Tiwari"
-                  fill
-                  sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              <p className="meta mt-3">Gaurav Tiwari</p>
-            </div>
+        <dl className="facts">
+          <div>
+            <dt>Education</dt>
+            <dd>
+              {education.degree}, {education.specialization}
+              <span>
+                {education.institution}, {education.start} to {education.end}
+              </span>
+            </dd>
           </div>
+          <div>
+            <dt>Location</dt>
+            <dd>
+              {profile.location.current}
+              <span>Hometown: {profile.location.hometown}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Currently building</dt>
+            <dd>
+              <Link href={profile.currently.href} className="link">
+                {profile.currently.label}
+              </Link>
+              , {profile.currently.description}
+              <Suspense fallback={null}>
+                <LastPush />
+              </Suspense>
+            </dd>
+          </div>
+          <div>
+            <dt>Interested in</dt>
+            <dd>
+              {profile.interests.slice(0, 3).join(", ")}
+              <span>{profile.interests.slice(3).join(", ")}</span>
+            </dd>
+          </div>
+        </dl>
 
-          <CertificatesSection />
-        </div>
+        {/* The home page has said enough by here. This part is for people who came to read about me. */}
+        {Tag === "h1" ? (
+          <div className="principles">
+            <h2 className="text-title">How I like to work</h2>
+            <ul>
+              {principles.map((principle) => (
+                <li key={principle.title}>
+                  <h3 className="text-heading">{principle.title}</h3>
+                  <p className="text-fg-2">{principle.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );

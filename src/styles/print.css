@@ -1,0 +1,169 @@
+/*
+ * The recruiter view prints to one clean page of A4. Every other page prints as
+ * black text on white paper: no lake, no coloured rooms, no controls.
+ */
+@media print {
+  @page {
+    margin: 14mm 15mm;
+  }
+
+  /* The rooms set these for themselves, so the paper has to insist. */
+  :root,
+  [data-theme],
+  .room {
+    color-scheme: light !important;
+    --bg-rgb: 255 255 255 !important;
+    --bg: #fff !important;
+    --bg-2: #fff !important;
+    --surface: #fff !important;
+    --surface-2: #fff !important;
+    --surface-3: #fff !important;
+    --fg: #000 !important;
+    --fg-2: #26292d !important;
+    --fg-3: #454a51 !important;
+    --line: #d0d4d8 !important;
+    --line-2: #aeb4ba !important;
+    --accent: #0d4770 !important;
+    --green: #14532d !important;
+    --red: #8f1d13 !important;
+    --solid: #fff !important;
+    --on-solid: #000 !important;
+  }
+
+  html,
+  body {
+    background: #fff;
+    font-size: 10.5pt;
+  }
+
+  /* Paper doesn't scroll, so whatever opens or lights up along the way would stay half open. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .no-print,
+  .read-progress,
+  .skip-link,
+  .lake,
+  .floor-key,
+  .resume-menu,
+  .contact-form,
+  .facade-head > :not(:first-child),
+  .facade-tiers,
+  .facade-pick,
+  .facade-caption,
+  .refinery-rules,
+  .lines-open,
+  .next-project,
+  .room::before,
+  .room::after,
+  .layer::before,
+  .voyage::after,
+  .stop-still,
+  .hero-copy::before,
+  .stop[data-stop="out"] {
+    display: none !important;
+  }
+
+  /* On paper nobody travels: the stops are a list, whatever floor the screen was on. */
+  .voyage {
+    display: block;
+  }
+
+  .stop {
+    display: block !important;
+    min-height: 0 !important;
+    max-width: none;
+    padding: 0 0 5mm !important;
+  }
+
+  .stop-label {
+    position: static !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    break-inside: avoid;
+  }
+
+  .hero-body,
+  .contact,
+  .contact > .shell {
+    min-height: 0 !important;
+  }
+
+  .hero-body,
+  .room,
+  .section,
+  .contact > .shell {
+    padding-block: 7mm !important;
+  }
+
+  .hero-body {
+    padding-inline: 0 !important;
+  }
+
+  .btn {
+    box-shadow: inset 0 0 0 1px var(--line-2) !important;
+  }
+
+  .frame,
+  .phone,
+  .skill {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  /* These are drawn with backgrounds, which printers leave out unless asked. */
+  .rail > span,
+  .status-dot,
+  .case-points li::before {
+    print-color-adjust: exact;
+  }
+
+  .rail-node[data-role] {
+    box-shadow: none !important;
+  }
+
+  /* Highlighting is mixed for a dark screen. Ink does it better in one colour. */
+  pre,
+  pre span {
+    color: #000 !important;
+  }
+
+  .frame {
+    max-width: 130mm;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .page-top {
+    padding-block: 0;
+  }
+
+  .shell {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .keep {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  a {
+    color: inherit;
+  }
+}

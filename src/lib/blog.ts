@@ -1,77 +1,95 @@
-import fs from "fs";
-import path from "path";
+import "server-only";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import matter from "gray-matter";
+import { z } from "zod";
+import { isPublishable, readingMinutes } from "./publishing";
 
-const postsDirectory = path.join(process.cwd(), "content/blogs");
+/** Articles live in content/blogs as .md or .mdx with YAML front matter. */
+export const POSTS_DIR = join(process.cwd(), "content", "blogs");
 
-export interface BlogPost {
-    slug: string;
-    title: string;
-    excerpt: string;
-    date: string;
-    updated?: string;
-    readTime: string;
-    tags: string[];
-    content: string;
-    coverImage?: string;
+const frontMatter = z.object({
+  title: z.string().trim().min(1),
+  excerpt: z.string().trim().default(""),
+  // YAML turns unquoted dates into Date objects. Accept both.
+  date: z.union([z.string(), z.date()]).transform(toDay),
+  updated: z.union([z.string(), z.date()]).transform(toDay).optional(),
+  tags: z.array(z.string()).default([]),
+  draft: z.boolean().default(false),
+});
+
+export interface PostMeta {
+  slug: string;
+  title: string;
+  excerpt: string;
+  /** YYYY-MM-DD, or an empty string when the date can't be read. */
+  date: string;
+  updated?: string;
+  tags: string[];
+  draft: boolean;
+  readingMinutes: number;
 }
 
-/* AdSense reviewers flag thin placeholder posts instantly — only files
-   with real front matter and a non-trivial body are listed. */
-function isPublishable(data: Record<string, unknown>, content: string): boolean {
-  const title = typeof data.title === "string" ? data.title.trim() : "";
-  const excerpt = typeof data.excerpt === "string" ? data.excerpt.trim() : "";
-  return title.length > 0 && excerpt.length > 0 && content.trim().length > 1500;
+export interface Post extends PostMeta {
+  body: string;
+  /** Plain Markdown can't run components. Only .mdx files can. */
+  format: "md" | "mdx";
 }
 
-export function getAllPosts(): BlogPost[] {
-    if (!fs.existsSync(postsDirectory)) {
-        return [];
-    }
-
-    const fileNames = fs.readdirSync(postsDirectory);
-    const listed: BlogPost[] = [];
-
-    for (const fileName of fileNames) {
-        if (!fileName.endsWith(".md")) continue;
-        const slug = fileName.replace(/\.md$/, "");
-        const fullPath = path.join(postsDirectory, fileName);
-        const fileContents = fs.readFileSync(fullPath, "utf8");
-        const { data, content } = matter(fileContents);
-        if (!isPublishable(data as Record<string, unknown>, content)) continue;
-        listed.push({
-            slug,
-            title: data.title,
-            excerpt: data.excerpt,
-            date: data.date,
-            updated: data.updated,
-            readTime: data.readTime,
-            tags: data.tags || [],
-            coverImage: data.coverImage,
-            content,
-        });
-    }
-
-    return listed.sort((a, b) => (new Date(a.date) > new Date(b.date) ? -1 : 1));
+function toDay(value: string | Date): string {
+  const parsed = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
 }
 
-export function getPostBySlug(slug: string): BlogPost | null {
-    try {
-        const fullPath = path.join(postsDirectory, `${slug}.md`);
-        const fileContents = fs.readFileSync(fullPath, "utf8");
-        const { data, content } = matter(fileContents);
+/** Front matter is data. The parser can also run "---js" blocks, so that is switched off. */
+const refuseCode = () => {
+  throw new Error("Front matter must be YAML.");
+};
+const matterOptions = { engines: { js: refuseCode, javascript: refuseCode } };
 
-        return {
-            slug,
-            title: data.title,
-            excerpt: data.excerpt,
-            date: data.date,
-            readTime: data.readTime,
-            tags: data.tags || [],
-            coverImage: data.coverImage,
-            content,
-        };
-    } catch {
-        return null;
-    }
+export function parsePost(slug: string, source: string, format: Post["format"]): Post | null {
+  const { data, content } = matter(source, matterOptions);
+  const parsed = frontMatter.safeParse(data);
+  if (!parsed.success) return null;
+  return { slug, ...parsed.data, readingMinutes: readingMinutes(content), body: content, format };
+}
+
+/** Everything on disk, drafts included, newest first. */
+export function getAllPosts(): Post[] {
+  if (!existsSync(POSTS_DIR)) return [];
+  return readdirSync(POSTS_DIR)
+    .flatMap((file) => {
+      const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.(mdx?)$/.exec(file);
+      if (!match) return [];
+      const post = parsePost(match[1]!, readFileSync(join(POSTS_DIR, file), "utf8"), match[2] as Post["format"]);
+      return post ? [post] : [];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+}
+
+/** Drafts show up while developing so they can be reviewed. Never in production. */
+export const showDrafts = process.env.NODE_ENV === "development";
+
+export function getPosts(): Post[] {
+  return getAllPosts().filter((post) => (post.draft ? showDrafts : isPublishable(post)));
+}
+
+export function getPublishedPosts(): Post[] {
+  return getAllPosts().filter((post) => !post.draft && isPublishable(post));
+}
+
+export function getPost(slug: string): Post | undefined {
+  return getPosts().find((post) => post.slug === slug);
+}
+
+export const toMeta = ({ body: _body, format: _format, ...meta }: Post): PostMeta => meta;
+
+/** Most shared tags first, then most recent. */
+export function getRelated(post: Post, limit = 2): PostMeta[] {
+  const shared = (other: Post) => other.tags.filter((tag) => post.tags.includes(tag)).length;
+  return getPosts()
+    .filter((other) => other.slug !== post.slug && shared(other) > 0)
+    .sort((a, b) => shared(b) - shared(a) || b.date.localeCompare(a.date))
+    .slice(0, limit)
+    .map(toMeta);
 }

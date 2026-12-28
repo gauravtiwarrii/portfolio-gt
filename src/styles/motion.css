@@ -1,0 +1,370 @@
+/*
+ * One switch controls every animation: html[data-motion]. An inline script sets
+ * it before first paint from the stored choice, then the system setting. With
+ * "reduce", or with no script at all, the page is still and complete.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+@keyframes read-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes flow {
+  from {
+    stroke-dashoffset: 104;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.99);
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+/* Reading progress: bronze, then silver, then gold. */
+.read-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 70;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--bronze), var(--silver) 50%, var(--gold));
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-motion="full"] .read-progress {
+    animation: read-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* ── Things open ───────────────────────────────────────── */
+/*
+ * A heading comes in narrow and dim, and widens to its full cut on the way up.
+ * It follows the scroll, so it is always done by the time it can be read. The
+ * plain text underneath takes over at the end, see Lines.tsx.
+ */
+.lines {
+  position: relative;
+  display: block;
+}
+
+.lines-open {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lines-open > span {
+  display: block;
+  width: max-content;
+}
+
+.lines-open > span::before {
+  content: attr(data-line);
+}
+
+@supports (animation-timeline: view()) {
+  .lines:has(> .lines-open) {
+    view-timeline: --lines block;
+  }
+
+  .lines:has(> .lines-open) > :is(.lines-rest, .lines-open) {
+    animation: lines-rest step-end both;
+    animation-timeline: --lines;
+    animation-range: cover 0% cover 46%;
+  }
+
+  .lines:has(> .lines-open) > .lines-open {
+    animation-name: lines-open;
+  }
+
+  .lines-open > span {
+    animation: line-widen var(--ease-door) both;
+    animation-timeline: --lines;
+    animation-range: cover calc(4% + var(--i) * 4%) cover calc(33% + var(--i) * 4%);
+  }
+}
+
+@keyframes lines-rest {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lines-open {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes line-widen {
+  from {
+    font-stretch: 75%;
+    opacity: 0.25;
+  }
+}
+
+@keyframes read-on {
+  to {
+    transform: translateY(calc(100cqh - 100%));
+  }
+}
+
+@supports (animation-timeline: view()) {
+  [data-motion="full"] .frame-view {
+    view-timeline: --page block;
+  }
+
+  [data-motion="full"] .frame-view > img {
+    animation: read-on linear both;
+    animation-timeline: --page;
+    animation-range: contain 0% exit 85%;
+  }
+}
+
+[data-motion="full"] .status-dot[data-live]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: pulse-ring 2.4s var(--ease-out) infinite;
+}
+
+/* A packet travelling an SVG path. The path needs pathLength="100". */
+.packet {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 4 100;
+  stroke-dashoffset: 104;
+  opacity: 0;
+}
+
+/* About half a minute of traffic says enough. After that the drawing is still. */
+[data-motion="full"] .packet {
+  opacity: 1;
+  animation: flow var(--flow, 3.2s) linear 9;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Each frame of motion costs the page some work, so it rests while it is out of
+   view or under a dialog. */
+:is([data-resting], html:has(dialog[open][data-modal])) .packet,
+[data-resting] .status-dot[data-live]::after {
+  animation-play-state: paused;
+}
+
+/* ── Overlays ──────────────────────────────────────────── */
+[data-motion="full"] dialog[open]::backdrop {
+  animation: fade-in var(--dur-2) var(--ease-out);
+}
+
+[data-motion="full"] dialog[open] > .sheet {
+  animation: sheet-in var(--dur-2) var(--ease-out);
+}
+
+/* ── Theme change: day breaks, or night falls ──────────── */
+/* Set together with the new theme, so the page is only restyled once. */
+html[data-theme-landing] * {
+  transition: none !important;
+}
+
+html[data-theme-switching]::view-transition-old(root),
+html[data-theme-switching]::view-transition-new(root) {
+  animation-duration: 900ms;
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* ── Route changes ─────────────────────────────────────── */
+/*
+ * The next page opens like a door from the link that was pressed, see
+ * Doorway.tsx. A project's name goes ahead of it to its new place.
+ */
+.page-ground {
+  /* Keeps the margin of the first section inside, so the page starts at the very top. */
+  display: flow-root;
+  min-height: 100svh;
+  background: var(--bg);
+}
+
+@keyframes page-open {
+  from {
+    clip-path: rect(
+      var(--door-top, 12vh) var(--door-right, 50vw) var(--door-bottom, 88vh) var(--door-left, 50vw) round var(--r-2)
+    );
+  }
+  to {
+    clip-path: rect(0px 100% 100vh 0px round 0px);
+  }
+}
+
+@keyframes page-dim {
+  to {
+    opacity: 0.4;
+  }
+}
+
+html::view-transition-old(.page) {
+  animation: page-dim var(--dur-4) var(--ease-out) both;
+}
+
+html::view-transition-new(.page) {
+  animation: page-open var(--dur-4) cubic-bezier(0.35, 0.3, 0.1, 1) both;
+}
+
+/* A link to a section lands far down a long page, and the browser's picture of such a page
+   ends before that. The section is simply there. */
+html[data-doorway="none"] .page-ground {
+  view-transition-name: none !important;
+}
+
+html::view-transition-group(.morph) {
+  z-index: 10;
+  animation-duration: var(--dur-4);
+  animation-timing-function: cubic-bezier(0.35, 0.3, 0.1, 1);
+}
+
+/* The two cuts of a name are only on top of each other for a moment. */
+html::view-transition-old(.morph) {
+  animation-duration: 90ms;
+}
+
+html::view-transition-new(.morph) {
+  animation-duration: 140ms;
+}
+
+/* A name that has nowhere to go stays behind with its page. */
+html::view-transition-old(.morph):only-child {
+  animation: none;
+  opacity: 0;
+}
+
+/* One of each surface that is slow to set up, see Swatches.tsx. Opacity has to be more than nothing. */
+.swatches {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  width: 4rem;
+  height: 4rem;
+  overflow: hidden;
+  opacity: 0.004;
+  /* At an angle the whole layer is drawn the way moving layers are */
+  rotate: 1deg;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.swatches :is(i, b, img, span) {
+  position: absolute;
+  inset: 0.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--r-3);
+}
+
+.swatches > i {
+  background: linear-gradient(rgb(var(--bg-rgb) / 34%), rgb(var(--bg-rgb) / 16%) 12%, rgb(var(--bg-rgb) / 5%) 43%, transparent);
+}
+
+.swatches > b {
+  border-radius: 0;
+  background: radial-gradient(closest-side, rgb(var(--bg-rgb) / 34%), rgb(var(--bg-rgb) / 16%) 52%, rgb(var(--bg-rgb) / 5%) 82%, transparent);
+}
+
+/* The same between two pixels, where its edges have to be smoothed. */
+.swatches > b + b {
+  scale: 0.97;
+}
+
+.swatches > span {
+  overflow: hidden;
+}
+
+/* The switch itself. Beats everything above. Transitions are removed rather than
+   shortened: a theme change would start thousands of very short ones. */
+html:not([data-motion="full"]) *,
+html:not([data-motion="full"]) *::before,
+html:not([data-motion="full"]) *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html:not([data-motion="full"])::view-transition-group(*),
+html:not([data-motion="full"])::view-transition-old(*),
+html:not([data-motion="full"])::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* ── Logo packet ───────────────────────────────────────── */
+.logo-packet {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 14.5;
+}
+
+@keyframes logo-run {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@media (hover: hover) {
+  [data-motion="full"] :is(a, button):hover .logo-packet {
+    animation: logo-run 900ms var(--ease-in-out);
+  }
+}
