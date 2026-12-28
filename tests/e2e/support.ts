@@ -60,3 +60,18 @@ export const setTheme = (page: Page, theme: "dark" | "light") =>
   page.addInitScript((value) => localStorage.setItem("gt-theme", value), theme);
 
 export { expect };
+
+/** Holds the fonts back, as a slow connection does. Call what it returns to let them arrive. */
+export async function holdFonts(page: Page) {
+  let release = () => {};
+  const late = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\.woff2/, async (route) => {
+    await late;
+    await route.continue();
+  });
+  return async () => {
+    release();
+    await page.evaluate(() => document.fonts.ready);
+    await page.unroute(/\.woff2/);
+  };
+}

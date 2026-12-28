@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, holdFonts, test } from "./support";
 
 const launcher = (page: Page) => page.getByRole("button", { name: "Ask Gaurav: open the assistant" });
 
@@ -32,16 +32,23 @@ test("the button makes room while someone reads on, and comes back when they tur
 
 test("the button never lies on the floor links of the opening", async ({ page, isMobile }) => {
   test.skip(!isMobile, "wide windows have room for it next to the links");
-  for (const [width, height] of [[360, 800], [390, 844], [412, 839], [412, 915], [430, 932]] as const) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/");
-    await expect(launcher(page)).toHaveAttribute("data-start");
+  const expectApart = async (when: string) => {
     const button = (await launcher(page).boundingBox())!;
     for (const words of await page.locator(".floor-key :is(p, a)").all()) {
       const box = (await words.boundingBox())!;
       const apart = box.x + box.width <= button.x || box.y + box.height <= button.y || box.y >= button.y + button.height;
-      expect(apart, `${width}×${height}: ${await words.innerText()}`).toBe(true);
+      expect(apart, `${when}: ${await words.innerText()}`).toBe(true);
     }
+  };
+  for (const [width, height] of [[360, 800], [390, 844], [412, 839], [412, 915], [430, 932]] as const) {
+    // The font comes last, when the button already has its place. It can wrap the text above the links differently.
+    const arrive = await holdFonts(page);
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(launcher(page)).toHaveAttribute("data-start");
+    await expectApart(`${width}×${height}, before the font`);
+    await arrive();
+    await expect(() => expectApart(`${width}×${height}`)).toPass({ timeout: 3_000 });
   }
 });
 

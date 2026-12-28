@@ -39,10 +39,14 @@ export function Lines({ children: text }: { children: string }) {
       const now = readLines(node.firstChild as Text);
       setLines((before) => (before.join("\n") === now.join("\n") ? before : now));
     };
-    // Also runs when the real font arrives, because that changes the size of the block
     const sizer = new ResizeObserver(measure);
     sizer.observe(block);
-    return () => sizer.disconnect();
+    // The real font can break the lines elsewhere without changing the size of the block
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      sizer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
   }, [motion, text]);
 
   return (

@@ -1,4 +1,4 @@
-import { expect, test } from "./support";
+import { expect, holdFonts, test } from "./support";
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -54,6 +54,29 @@ test.describe("with motion on", () => {
         )
         .toBeGreaterThan(0.99);
     }
+  });
+
+  test("headlines break where their text does, also when the font comes last", async ({ page }) => {
+    // At this width the last headline breaks after another word in the real font, and still has two lines
+    await page.setViewportSize({ width: 460, height: 932 });
+    const arrive = await holdFonts(page);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.locator(".lines-open").count()).toBeGreaterThan(3);
+    await arrive();
+    // Without the widening, every line of the moving copy is as wide as the line of text under it
+    await page.addStyleTag({ content: "*, ::before { animation: none !important; }" });
+    const uneven = () =>
+      page.locator(".lines:has(.lines-open)").evaluateAll((headlines) =>
+        headlines.flatMap((headline) => {
+          const range = document.createRange();
+          range.selectNodeContents(headline.querySelector(".lines-rest")!);
+          const text = [...range.getClientRects()].map((line) => line.width);
+          const copy = [...headline.querySelectorAll("[data-line]")].map((line) => line.getBoundingClientRect().width);
+          const even = text.length === copy.length && text.every((width, index) => Math.abs(width - copy[index]!) < 2);
+          return even ? [] : [headline.querySelector(".lines-rest")!.textContent];
+        }),
+      );
+    await expect.poll(uneven).toEqual([]);
   });
 
   test("paper gets the finished page, with no door half open", async ({ page, isMobile }) => {

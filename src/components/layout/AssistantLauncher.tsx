@@ -39,7 +39,8 @@ export function AssistantLauncher() {
     };
 
     // The opening is meant to be seen whole. Where its last floor link ends up in this corner, the button waits above it.
-    const link = document.querySelector(".floor-key li:last-child");
+    const key = document.querySelector(".floor-key");
+    const link = key?.querySelector("li:last-child");
     const place = () => {
       if (!link) return;
       const box = link.getBoundingClientRect();
@@ -48,9 +49,11 @@ export function AssistantLauncher() {
       const under = box.right > node.offsetLeft && top < bottom && top + box.height > node.offsetTop;
       node.style.setProperty("--lift", under ? `${top - bottom - 10}px` : "0px");
     };
+    // The link also moves when the text above it wraps differently, which is what a late font does.
     const sizes = new ResizeObserver(place);
-    if (link) sizes.observe(link);
+    for (const part of key?.parentElement?.children ?? []) sizes.observe(part);
 
+    place();
     move();
     window.addEventListener("scroll", move, { passive: true });
     window.addEventListener("resize", place);
