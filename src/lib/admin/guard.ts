@@ -12,7 +12,7 @@ async function signedIn(): Promise<boolean> {
   return verifySession((await cookies()).get(SESSION_COOKIE)?.value);
 }
 
-/** Every admin page calls this. The proxy redirect is only a shortcut. */
+/** Every admin page calls this before anything else, because nothing stands in front of them. */
 export async function requireAdmin(): Promise<void> {
   if (!(await signedIn())) redirect("/admin/login");
 }

@@ -60,7 +60,6 @@ src/
   data/            Profile, projects, experience, skills, certifications
   lib/             Logic without markup: search, diagrams, rate limits, schema
   styles/          Design tokens and component styles
-  proxy.ts         Sends signed-out visitors away from /admin
 scripts/           Icons, link checks, and the renderer that lights the house
 tests/
   unit/            Vitest

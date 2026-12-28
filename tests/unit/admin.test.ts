@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,6 +74,33 @@ describe("sessions", () => {
     expect(createSession()).toBeNull();
     expect(verifySession(token)).toBe(false);
     expect(passwordMatches("")).toBe(false);
+  });
+});
+
+// Nothing stands in front of the admin area, so a page or endpoint that forgets to ask is open to everyone.
+describe("every way in", () => {
+  // Git may have checked the files out with Windows line endings.
+  const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+
+  it("asks for a session before a page does anything else", () => {
+    const files = globSync("src/app/admin/**/{page,layout}.tsx").map((path) => path.replaceAll("\\", "/"));
+    const open = files.filter((path) => !path.includes("/(signed-in)/")).sort();
+    expect(open).toEqual(["src/app/admin/layout.tsx", "src/app/admin/login/page.tsx"]);
+    const closed = files.filter((path) => !open.includes(path));
+    expect(closed.length).toBeGreaterThanOrEqual(4);
+    for (const path of closed) expect(read(path), path).toMatch(/export default async function \w+\(.*\) \{\n  await requireAdmin\(\);\n/);
+  });
+
+  it("asks for a session before an endpoint does anything else", () => {
+    const routes = globSync("src/app/api/admin/**/route.ts").filter((path) => !/login|logout/.test(path));
+    expect(routes.length).toBeGreaterThanOrEqual(2);
+    for (const route of routes) {
+      const source = read(route);
+      const handlers = source.match(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g) ?? [];
+      const asked = source.match(/export async function \w+\(request: Request.*\) \{\n(?:  const refusal = await refuse\(request\);\n  if \(refusal\) return refusal;\n|  return \(await refuse\(request\)\) \?\? )/g) ?? [];
+      expect(handlers.length, route).toBeGreaterThan(0);
+      expect(asked.length, route).toBe(handlers.length);
+    }
   });
 });
 
