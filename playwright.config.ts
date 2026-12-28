@@ -6,7 +6,7 @@ const baseURL = `http://localhost:${PORT}`;
 
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
 
-/** Runs against a production build: npm run build && npm run test:e2e */
+/** Runs against a production build, which it makes itself. A server that already runs on the port is used as it is. */
 export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results",
@@ -26,10 +26,12 @@ export default defineConfig({
   webServer: [
     { command: "node tests/mocks/services.mjs", port: MOCK_PORT, env: { PORT: String(MOCK_PORT) }, reuseExistingServer: true },
     {
-      command: `npx next start -p ${PORT}`,
+      command: `npx next build && npx next start -p ${PORT}`,
       url: baseURL,
+      timeout: 240_000,
       reuseExistingServer: true,
-      // Test values only. They win over .env.local, so nothing real is used.
+      // Test values only. They win over .env.local, so nothing real is used. The build needs them
+      // as well, because a static page already knows whether its form can send.
       env: {
         RESEND_API_KEY: "re_test",
         RESEND_BASE_URL: `http://localhost:${MOCK_PORT}`,

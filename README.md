@@ -42,7 +42,7 @@ Open [localhost:3000](http://localhost:3000). No configuration is needed: featur
 | `npm run dev` | Development server. Drafts are visible here and nowhere else |
 | `npm run build`, `npm start` | Production build and server |
 | `npm run check` | Types, lint and unit tests |
-| `npm run test:e2e` | Browser tests in Chromium. Build first, and run `npx playwright install chromium` once |
+| `npm run test:e2e` | Builds the site with test values and checks it in Chromium. Run `npx playwright install chromium` once |
 | `npm run links` | Checks that every outside link still answers |
 | `npm run icons` | Rebuilds the technology icons after a skill is added |
 | `npm run brand` | Rebuilds the favicon and app icons from the monogram |
