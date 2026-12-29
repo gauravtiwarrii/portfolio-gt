@@ -66,7 +66,7 @@ export function EngineerMode({ files, lastPush }: EngineerModeProps) {
       else if (effect.type === "download") {
         const link = document.createElement("a");
         link.href = effect.href;
-        link.download = effect.href.slice(1);
+        link.download = effect.name;
         link.click();
       }
     },

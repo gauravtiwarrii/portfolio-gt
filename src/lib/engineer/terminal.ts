@@ -1,5 +1,5 @@
 import { formatRange, experience } from "@/data/experience";
-import { education, profile, resumes } from "@/data/profile";
+import { education, profile, resumeFileName, resumes } from "@/data/profile";
 import { featuredProjects, projects } from "@/data/projects";
 import { coreSkills } from "@/data/skills";
 
@@ -18,7 +18,7 @@ export type Effect =
   | { type: "clear" }
   | { type: "theme" }
   | { type: "exit" }
-  | { type: "download"; href: string };
+  | { type: "download"; href: string; name: string };
 
 export interface Result {
   lines: Line[];
@@ -107,7 +107,9 @@ export function runCommand(input: string, files: readonly string[]): Result {
       };
     case "resume": {
       const chosen = resumes.find((resume) => argument && resume.id.startsWith(argument.toLowerCase()));
-      if (chosen) return { lines: [line(`Downloading: ${chosen.label}`)], effect: { type: "download", href: chosen.href } };
+      if (chosen) {
+        return { lines: [line(`Downloading: ${chosen.label}`)], effect: { type: "download", href: chosen.href, name: resumeFileName(chosen) } };
+      }
       return {
         lines: [
           line("There are two. Type resume data or resume software, or pick one:"),
