@@ -1,0 +1,329 @@
+/*
+ * The way through the house. With motion on, one view of the lake stays put
+ * while the words scroll by, and the camera moves with them. Without motion, or
+ * without JavaScript, the view only stands behind the opening and every floor
+ * brings its own picture. Both read the same HTML.
+ */
+@layer components {
+  .voyage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .voyage > .lake {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+  }
+
+  .voyage > .hero {
+    z-index: 1;
+    grid-area: 1 / 1;
+    /* The house behind the words can be pointed at. */
+    pointer-events: none;
+  }
+
+  .floors {
+    grid-area: 2 / 1;
+  }
+
+  /* ── The stops, standing still ───────────────────────── */
+  .stop {
+    --metal: var(--fg);
+    display: grid;
+    gap: 1.75rem clamp(2rem, 1rem + 4vw, 5.5rem);
+    align-items: center;
+    width: 100%;
+    max-width: calc(var(--shell) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(2.5rem, 1.5rem + 3vw, 5rem) max(var(--gutter), env(safe-area-inset-right)) 0
+      max(var(--gutter), env(safe-area-inset-left));
+  }
+
+  .stop[data-stop="out"] {
+    display: none;
+  }
+
+  .stop-still {
+    overflow: hidden;
+    border-radius: var(--r-3);
+  }
+
+  .stop-still > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  [data-theme="light"] .stop-still > [data-time="night"],
+  [data-theme="dark"] .stop-still > [data-time="morning"] {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .stop-still > [data-time="night"] {
+      display: none;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .stop-still > [data-time="morning"] {
+      display: none;
+    }
+  }
+
+  .stop-label > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .stop-label > p {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+
+  .stop-label > .stop-lead {
+    font-size: 1.1875rem;
+    line-height: 1.35;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .stop-label :is(h2, h3):focus-visible {
+    outline: none;
+  }
+
+  @media (min-width: 60rem) {
+    .stop[data-metal] {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+    }
+  }
+
+  .lift {
+    display: none;
+  }
+}
+
+/* ── The stops, with the house moving behind them ──────── */
+@layer components {
+  /*
+   * The view starts out as part of the opening. When the script is ready it can
+   * reach further down, without moving: it scrolls with the text, and stays put
+   * from the moment the text ends at the bottom of the window.
+   */
+  .voyage[data-open] > .lake {
+    --over: calc(var(--opening) - 100svh);
+    position: sticky;
+    top: calc(-1 * var(--over));
+    grid-row: 1 / span 2;
+    align-self: start;
+    height: calc(100lvh + var(--over));
+  }
+
+  .voyage[data-open] .lake-fold {
+    inset: 0 0 auto;
+    height: var(--opening);
+  }
+
+  .lake[data-moving] .lake-floors {
+    visibility: hidden;
+  }
+
+  [data-motion="full"] .voyage > .hero {
+    overflow: visible;
+  }
+
+  [data-motion="full"] .voyage > .hero::after {
+    content: none;
+  }
+
+  [data-motion="full"] .floors {
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* The water runs into the page at the end of the way, not after the opening. */
+  [data-motion="full"] .voyage::after {
+    content: "";
+    grid-area: 2 / 1;
+    align-self: end;
+    z-index: 0;
+    height: clamp(9rem, 38svh, 20rem);
+    background: linear-gradient(transparent, rgb(var(--bg-rgb) / 52%) 55%, var(--bg));
+    pointer-events: none;
+  }
+
+  /* While a stop is taller than the window, the camera stays with it. The rest is the way to the next one. */
+  [data-motion="full"] .stop {
+    align-items: end;
+    min-height: 145svh;
+    padding-block: 0;
+    scroll-margin-top: calc(-1 * (var(--nav-h) + 1.25rem));
+  }
+
+  [data-motion="full"] .stop[data-stop="lake"] {
+    min-height: 128svh;
+  }
+
+  [data-motion="full"] .stop[data-stop="out"] {
+    display: block;
+    min-height: 118svh;
+  }
+
+  [data-motion="full"] .stop[data-metal] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-motion="full"] .stop-still {
+    display: none;
+  }
+
+  /* A label like the ones beside a picture in a museum. */
+  [data-motion="full"] .stop-label {
+    grid-area: 1 / 1;
+    max-width: 26rem;
+    margin-block: 6rem 4.75rem;
+    padding: 1.125rem 1.25rem 1.25rem;
+    border-radius: var(--r-2);
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+    pointer-events: auto;
+    transition:
+      opacity var(--dur-3) var(--ease-out),
+      translate var(--dur-3) var(--ease-out);
+  }
+
+  /* It stays in its corner while the visitor looks around, if the window has room for all of it. */
+  @media (min-height: 34rem) {
+    [data-motion="full"] .stop-label {
+      position: sticky;
+      bottom: 4.75rem;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    [data-motion="full"] .stop-label {
+      margin-bottom: clamp(1.5rem, 5svh, 3.25rem);
+      padding: 1.5rem 1.625rem 1.625rem;
+    }
+  }
+
+  @media (min-width: 40rem) and (min-height: 34rem) {
+    [data-motion="full"] .stop-label {
+      bottom: clamp(1.5rem, 5svh, 3.25rem);
+    }
+  }
+
+  [data-motion="full"] :is(:is([data-leaping], [data-riding]) .stop, .stop[data-away]) > .stop-label:not(:focus-within) {
+    opacity: 0;
+    translate: 0 0.75rem;
+    pointer-events: none;
+  }
+
+  /* No graphics card, or an old one: the floors slide in as pictures instead. */
+  [data-motion="full"] .lake[data-still] ~ .floors .stop-still {
+    display: block;
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1;
+    align-self: start;
+    height: 100lvh;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+  }
+
+  /* ── The lift: a small plan of the house ─────────────── */
+  @media (min-width: 64rem) and (min-height: 34rem) {
+    [data-motion="full"] .lift {
+      position: sticky;
+      top: calc(50svh - 5.25rem);
+      z-index: 2;
+      grid-area: 2 / 1;
+      display: grid;
+      grid-template-columns: 0.75rem auto;
+      gap: 0.25rem 0.5rem;
+      align-self: start;
+      justify-self: end;
+      /* Below, it is gone before a menu link stops at the next section. */
+      margin: 0 max(1.25rem, env(safe-area-inset-right)) 6rem 0;
+      padding: 0.75rem;
+      border-radius: var(--r-2);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+    }
+  }
+
+  .lift > a {
+    --metal: var(--water);
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    min-height: 1.75rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--fg-2);
+    text-decoration: none;
+  }
+
+  .lift > a[data-lift="bronze"] {
+    --metal: var(--bronze);
+  }
+
+  .lift > a[data-lift="silver"] {
+    --metal: var(--silver);
+  }
+
+  .lift > a[data-lift="gold"] {
+    --metal: var(--gold);
+  }
+
+  .lift > a > span {
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--r-1);
+    transition:
+      background-color var(--dur-2) var(--ease-out),
+      color var(--dur-2) var(--ease-out);
+  }
+
+  .lift > a:hover > span {
+    color: var(--fg);
+  }
+
+  .lift > a[aria-current] > span {
+    background: var(--metal);
+    color: var(--bg);
+  }
+
+  /* The shaft and the lamp in it. */
+  .lift > i {
+    position: relative;
+    grid-area: 1 / 1 / 5 / 2;
+    width: 2px;
+    margin: 0.875rem auto;
+    border-radius: 1px;
+    background: var(--line-2);
+  }
+
+  .lift > i::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    bottom: calc(var(--car, 0) * 100%);
+    width: 8px;
+    height: 8px;
+    margin-bottom: -4px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Inside the house the header makes room for the picture. It comes back when the visitor turns around. */
+  .site-header {
+    transition: translate var(--dur-3) var(--ease-out);
+    /* Otherwise the browser draws it again on its way out, right when the flight begins. */
+    will-change: translate;
+  }
+
+  [data-inside] .site-header:not(:hover, :focus-within) {
+    translate: 0 -101%;
+  }
+}

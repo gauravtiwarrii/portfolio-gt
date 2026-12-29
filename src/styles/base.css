@@ -1,0 +1,165 @@
+/*
+ * Stands in until Special Gothic arrives: Arial, scaled so each line takes the
+ * same room and nothing moves when the real letters come. One cut for reading,
+ * one for buttons and small headings, one for wide titles. These sizes wrapped
+ * the most text on the site like the real font, from 320 to 1920 pixels.
+ */
+@font-face {
+  font-family: "Special Gothic Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  font-stretch: 75% 107%;
+  size-adjust: 94%;
+  ascent-override: 106.91%;
+  descent-override: 31.38%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Special Gothic Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  font-stretch: 107.01% 115%;
+  size-adjust: 107%;
+  ascent-override: 93.93%;
+  descent-override: 27.57%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Special Gothic Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  font-stretch: 115.01% 125%;
+  size-adjust: 122%;
+  ascent-override: 82.38%;
+  descent-override: 24.18%;
+  line-gap-override: 0%;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-special-gothic), ui-sans-serif, system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--nav-h) + 1.25rem);
+    /* Keeps a focused link clear of the assistant button in the corner. */
+    scroll-padding-bottom: 5.5rem;
+    scrollbar-gutter: stable;
+    scrollbar-color: color-mix(in srgb, var(--fg) 26%, transparent) transparent;
+    overflow-x: clip;
+  }
+
+  /* A visitor who arrives at /#contact starts there, instead of watching the page rush past. */
+  html[data-motion="full"]:not([data-arriving]) {
+    scroll-behavior: smooth;
+  }
+
+  /* A fresh visit paints the opening view first, then lays out the rest of the page. On a slow
+     phone that shows the house about half a second sooner. */
+  @media screen {
+    html[data-opening] :is(.voyage ~ *, .site-footer) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 90rem;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 500;
+    font-stretch: 108%;
+    text-wrap: balance;
+  }
+
+  /* Large type is the wide cut, drawn a little lighter. */
+  .text-hero,
+  .text-sign,
+  .text-sign-long,
+  .text-display,
+  .text-title {
+    font-weight: 440;
+    font-stretch: 122%;
+  }
+
+  .text-heading {
+    font-stretch: 112%;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* The rest of the page inherits this where browsers support it. A rule for
+     every element would add a quarter to the cost of each restyle. */
+  html::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--r-1);
+  }
+
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  dialog {
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+  }
+
+  html:has(dialog[open][data-modal]) {
+    overflow: hidden;
+  }
+
+  abbr[title] {
+    text-decoration: none;
+  }
+
+  /* Tabular figures wherever numbers line up or tick. */
+  time,
+  table,
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,432 @@
+/*
+ * The lake house: stills, live canvas and hover areas. The numbers (--fw, --ppm
+ * and so on) come from components/world/frames.ts, so everything lines up.
+ */
+
+/* Metres above and below the waterline that have light. */
+@property --lamps {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 60;
+}
+
+@layer components {
+  .lake {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    background: var(--bg);
+  }
+
+  /* The part of the picture that is certain to be on screen. The stills are measured by it. */
+  .lake-fold {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+
+  /* The same sum as background-size: cover, on a box, so things can be pinned to the house. */
+  .lake-sheet {
+    --w: max(100cqw, 100cqh * var(--fw) / var(--fh));
+    --h: calc(var(--w) * var(--fh) / var(--fw));
+    /* One metre and the waterline, as shares of the sheet's height. */
+    --m: calc(100% * var(--ppm) / var(--fh));
+    --line-y: calc(100% * var(--wy) / var(--fh));
+    position: absolute;
+    left: calc((100cqw - var(--w)) * var(--px));
+    top: calc((100cqh - var(--h)) * var(--py));
+    width: var(--w);
+    height: var(--h);
+  }
+
+  .lake-still,
+  .lake-lamps,
+  .lake-veil {
+    position: absolute;
+    inset: 0;
+    background: no-repeat 0 0 / 100% 100%;
+  }
+
+  .lake-still {
+    background-image: var(--night);
+  }
+
+  [data-theme="light"] .lake-still {
+    background-image: var(--day);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .lake-still {
+      background-image: var(--day);
+    }
+  }
+
+  /*
+   * A window onto the lit picture that grows from the waterline, up the house and
+   * down its reflection. It's this box and not a gradient with six stops, because
+   * the first paint of the page would have to wait for that one.
+   */
+  .lake-lamps {
+    --metre: calc(var(--h) * var(--ppm) / var(--fh));
+    --reach: calc((var(--lamps) + 0.8) * var(--metre));
+    display: none;
+    mask: linear-gradient(transparent, #000 calc(0.8 * var(--metre)) calc(100% - 0.8 * var(--metre)), transparent) no-repeat 0
+      calc(var(--h) * var(--wy) / var(--fh) - var(--reach)) / 100% calc(2 * var(--reach));
+  }
+
+  /*
+   * Without the live canvas, picking a floor covers the rest of the house. At
+   * night that's the same picture with the lamps off, in the morning it's mist.
+   */
+  .lake-veil {
+    --house: linear-gradient(
+      90deg,
+      transparent calc(100% * (var(--hx) - 17.5 * var(--ppm)) / var(--fw)),
+      #000 calc(100% * (var(--hx) - 14 * var(--ppm)) / var(--fw)) calc(100% * (var(--hx) + 19 * var(--ppm)) / var(--fw)),
+      transparent calc(100% * (var(--hx) + 24 * var(--ppm)) / var(--fw))
+    );
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-out);
+    /* The second gap is the floor's reflection. */
+    mask:
+      linear-gradient(
+        #000 calc(var(--line-y) - (var(--y1, 0) + 0.2) * var(--m)),
+        transparent calc(var(--line-y) - var(--y1, 0) * var(--m)) calc(var(--line-y) - var(--y0, 0) * var(--m)),
+        #000 calc(var(--line-y) - (var(--y0, 0) - 0.2) * var(--m)) calc(var(--line-y) + (var(--y0, 0) - 0.2) * var(--m)),
+        transparent calc(var(--line-y) + (var(--y0, 0) + 0.6) * var(--m)) calc(var(--line-y) + (var(--y1, 0) - 0.6) * var(--m)),
+        #000 calc(var(--line-y) + (var(--y1, 0) + 0.6) * var(--m))
+      ),
+      var(--house);
+    mask-composite: intersect;
+  }
+
+  /* Named only when it's needed, so nobody downloads it for nothing. */
+  .lake[data-focus] .lake-veil {
+    background-image: var(--unlit);
+  }
+
+  .lake[data-focus]:not([data-live]) .lake-veil {
+    opacity: 1;
+  }
+
+  [data-theme="light"] .lake[data-focus] .lake-veil {
+    background: linear-gradient(transparent 20%, var(--bg) 40% calc(var(--line-y) - 0.9 * var(--m)), transparent var(--line-y));
+  }
+
+  [data-theme="light"] .lake[data-focus]:not([data-live]) .lake-veil {
+    opacity: 0.62;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .lake[data-focus] .lake-veil {
+      background: linear-gradient(transparent 20%, var(--bg) 40% calc(var(--line-y) - 0.9 * var(--m)), transparent var(--line-y));
+      opacity: 0.62;
+    }
+  }
+
+  .lake > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 900ms var(--ease-in-out);
+  }
+
+  .lake[data-live] > canvas {
+    opacity: 1;
+  }
+
+  .lake-floors {
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .lake-floors > span {
+    position: absolute;
+    left: calc(100% * (var(--hx) + var(--x0) * var(--ppm)) / var(--fw));
+    right: calc(100% - 100% * (var(--hx) + var(--x1) * var(--ppm)) / var(--fw));
+    top: calc(100% * (var(--wy) - var(--y1) * var(--ppm)) / var(--fh));
+    bottom: calc(100% - 100% * (var(--wy) - var(--y0) * var(--ppm)) / var(--fh));
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  /* ── The opening view ────────────────────────────────── */
+  .hero {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  /* The water runs into the page. */
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 0;
+    height: clamp(5rem, 13svh, 8rem);
+    background: linear-gradient(transparent, rgb(var(--bg-rgb) / 56%) 55%, var(--bg));
+    pointer-events: none;
+  }
+
+  .hero-body {
+    /* Where the words start, and how far they can go before they reach the house. */
+    --edge: max(var(--gutter), (100vw - var(--shell)) / 2);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    /* On narrow windows the house needs its own space between the words and the key. */
+    grid-template-rows: auto minmax(max(64vw, 16rem), 1fr) auto;
+    max-width: calc(var(--shell) + 2 * var(--gutter));
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: calc(var(--nav-h) + clamp(1rem, 0.25rem + 3vw, 3.25rem)) max(var(--gutter), env(safe-area-inset-right))
+      clamp(1.25rem, 4svh, 2.25rem) max(var(--gutter), env(safe-area-inset-left));
+    pointer-events: none;
+  }
+
+  .hero-body :is(h1, p, a, button, ul) {
+    pointer-events: auto;
+  }
+
+  /* The mist over the hills is brightest behind the smallest words, so it holds back a little there. */
+  .hero-copy {
+    position: relative;
+  }
+
+  .hero-copy::before {
+    content: "";
+    position: absolute;
+    bottom: -5rem;
+    left: calc(-1 * var(--edge));
+    z-index: -1;
+    width: min(100vw, 48rem + var(--edge));
+    height: 18rem;
+    background: linear-gradient(90deg, rgb(var(--bg-rgb) / 34%) 45%, transparent);
+    mask: linear-gradient(transparent, #000 50% 72%, transparent);
+    pointer-events: none;
+  }
+
+  .hero-title {
+    max-width: 12em;
+    text-wrap: initial;
+  }
+
+  .hero-title > span {
+    display: block;
+  }
+
+  .hero-lead {
+    max-width: 36rem;
+    margin-top: clamp(0.875rem, 2.4svh, 1.5rem);
+    text-wrap: balance;
+  }
+
+  .hero-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: clamp(1.125rem, 3.2svh, 2.125rem);
+  }
+
+  .hero-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 1rem;
+    margin-top: clamp(0.5rem, 1.8svh, 1.125rem);
+  }
+
+  @media (max-width: 39.99rem) {
+    /* The key sits on the reflection here, so the water goes dark sooner. */
+    .hero::after {
+      height: 13rem;
+      background: linear-gradient(transparent, rgb(var(--bg-rgb) / 84%) 34%, var(--bg) 86%);
+    }
+
+    /*
+     * The assistant's button waits in the corner, so the key ends above it. On screens
+     * too short for that, the button waits next to these words, see AssistantLauncher.tsx.
+     */
+    .hero-body {
+      padding-bottom: 4.75rem;
+    }
+
+    .floor-key > p {
+      max-width: calc(100% - 3.75rem);
+    }
+
+    .hero-actions > * {
+      flex: 1 1 auto;
+    }
+
+    /* This line fits one row from 356px, and so do the buttons from 350px. */
+    .hero-status {
+      column-gap: 0.75rem;
+      font-size: clamp(0.875rem, 3.85vw, 0.9375rem);
+    }
+
+    .hero-actions {
+      gap: 0.5rem;
+    }
+
+    .hero-actions .btn {
+      --pad: clamp(0.625rem, 3.6vw - 0.25rem, 0.875rem);
+      font-size: clamp(0.875rem, 3.85vw, 0.9375rem);
+    }
+
+    /* The menu hangs from the whole row, so it can't leave the screen. */
+    .hero-actions > .resume-menu {
+      position: static;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .hero-body {
+      grid-template-rows: auto minmax(2rem, 1fr) auto;
+    }
+  }
+
+  /* Beside the tower the words keep to their own half. */
+  @media (min-aspect-ratio: 1/1) {
+    .hero-copy > :not(h1) {
+      max-width: min(36rem, 43vw - var(--edge));
+    }
+
+    .hero-actions .btn {
+      --pad: 1.125rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1351/1000) {
+    .hero-copy > :not(h1) {
+      max-width: min(36rem, 51vw - var(--edge));
+    }
+
+    .hero-actions .btn {
+      --pad: 1.375rem;
+    }
+  }
+
+  /* ── The key to the floors, on the water ─────────────── */
+  .floor-key {
+    position: relative;
+    isolation: isolate;
+    grid-row: 3;
+    max-width: 37rem;
+  }
+
+  /* The water goes quiet behind the key, so a reflection never runs through a word. */
+  .floor-key::before {
+    content: "";
+    position: absolute;
+    inset: -3.75rem -100vw -4rem calc(-1 * var(--edge));
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    mask: linear-gradient(transparent, #000 3.5rem calc(100% - 3rem), transparent);
+  }
+
+  @media (min-width: 80rem) {
+    .floor-key::before {
+      right: -5rem;
+      mask:
+        linear-gradient(transparent, #000 3.5rem calc(100% - 3rem), transparent),
+        linear-gradient(90deg, #000 calc(100% - 11rem), transparent);
+      mask-composite: intersect;
+    }
+  }
+
+  .floor-key > p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-wrap: balance;
+    color: var(--fg-2);
+  }
+
+  .floor-key > ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(0.75rem, 2vw, 1.5rem);
+    margin-top: 0.75rem;
+  }
+
+  .floor-key a {
+    --metal: var(--bronze);
+    display: block;
+    height: 100%;
+    padding-block: 0.625rem 0.5rem;
+    border-radius: 0;
+    background: linear-gradient(var(--metal), var(--metal)) no-repeat 0 0 / 100% 2px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--fg-2);
+    text-decoration: none;
+    transition: background-size var(--dur-2) var(--ease-out);
+  }
+
+  .floor-key a[data-metal="silver"] {
+    --metal: var(--silver);
+  }
+
+  .floor-key a[data-metal="gold"] {
+    --metal: var(--gold);
+  }
+
+  .floor-key strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .floor-key a:is(:hover, :focus-visible),
+  .voyage:has([data-focus="bronze"]) .floor-key a[data-floor="bronze"],
+  .voyage:has([data-focus="silver"]) .floor-key a[data-floor="silver"],
+  .voyage:has([data-focus="gold"]) .floor-key a[data-floor="gold"] {
+    background-size: 100% 5px;
+    color: var(--fg);
+  }
+}
+
+/* One evening moment: the floors light up from the water to the roof. */
+[data-theme="dark"][data-motion="full"]:not([data-lamps]) .lake[data-view="near"] .lake-still {
+  background-image: var(--unlit);
+}
+
+[data-theme="dark"][data-motion="full"]:not([data-lamps]) .lake-lamps {
+  display: block;
+  background-image: var(--night);
+  animation: lamps-on 2s 150ms linear both;
+}
+
+@keyframes lamps-on {
+  0%,
+  9% {
+    --lamps: -1;
+  }
+  18%,
+  38% {
+    --lamps: 4.75;
+  }
+  /* Tubes catch on the second try. */
+  42% {
+    --lamps: 8.4;
+  }
+  45%,
+  48% {
+    --lamps: 4.75;
+  }
+  51%,
+  70% {
+    --lamps: 8.4;
+  }
+  82% {
+    --lamps: 13;
+  }
+  100% {
+    --lamps: 60;
+  }
+}

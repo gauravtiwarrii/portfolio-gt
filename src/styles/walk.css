@@ -1,0 +1,354 @@
+/*
+ * The résumé as a walk along the jetty. The page gives the walk its length, one
+ * view of the lake stays put in front of it, and the titles stand in that view
+ * like things on the way. Everyone else reads the same history as a list:
+ * visitors without JavaScript or motion, very low windows, paper, and whoever
+ * asks for it.
+ */
+@layer components {
+  .walk-view,
+  .walk-only,
+  .walk-keys,
+  .show-list,
+  .show-walk {
+    display: none;
+  }
+
+  @media screen and (min-height: 23rem) {
+    [data-motion="full"][data-list] .show-walk {
+      display: inline-flex;
+    }
+
+    [data-motion="full"]:not([data-list]) {
+      .experience {
+        padding-block: 0;
+      }
+
+      .experience-list,
+      .list-only {
+        display: none;
+      }
+
+      .walk-only {
+        display: inline;
+      }
+
+      .show-list {
+        display: inline-flex;
+      }
+
+      .walk {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        height: calc(100lvh + var(--stops) * max(52svh, 19rem));
+      }
+
+      .walk-view {
+        position: sticky;
+        top: 0;
+        grid-area: 1 / 1;
+        align-self: start;
+        display: block;
+        height: 100lvh;
+        overflow: clip;
+      }
+
+      /* The page runs into the evening sky, and at the end the water runs into the page. */
+      .walk::before,
+      .walk-view::after {
+        content: "";
+        pointer-events: none;
+      }
+
+      .walk::before {
+        z-index: 1;
+        grid-area: 1 / 1;
+        align-self: start;
+        height: clamp(9rem, 38svh, 21rem);
+        background: linear-gradient(var(--bg), rgb(var(--bg-rgb) / 52%) 45%, transparent);
+      }
+
+      .walk-view::after {
+        position: absolute;
+        inset: auto 0 0;
+        height: clamp(5.5rem, 17svh, 10rem);
+        background: linear-gradient(transparent, rgb(var(--bg-rgb) / 64%) 55%, var(--bg));
+      }
+
+      .walk-head {
+        z-index: 2;
+        grid-area: 1 / 1;
+        align-self: start;
+        padding-top: var(--section);
+        pointer-events: none;
+      }
+
+      .walk-head :is(h2, p, a, button) {
+        pointer-events: auto;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .walk-only > .walk-keys {
+        display: inline;
+      }
+    }
+  }
+
+  .walk-view > .lake > canvas {
+    transition-duration: 500ms;
+  }
+
+  /* ── What happened, standing next to its lamp ────────── */
+
+  /* The part of the view that's sure to be on screen, whatever the phone's address bar does. */
+  .signs {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 100svh;
+    pointer-events: none;
+  }
+
+  /*
+   * This is where a sign belongs while the visitor stands next to it. On the way
+   * there and past it the script moves it with the camera, see Walker.sign.
+   */
+  .sign {
+    position: absolute;
+    bottom: 45%;
+    left: max(var(--gutter), env(safe-area-inset-left));
+    width: min(34rem, 100% - 2 * var(--gutter));
+    transform-origin: 0 0;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  .sign[data-here] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .lake[data-live] ~ .signs > .sign {
+    transition: none;
+  }
+
+  /* The sky and the water go quiet behind the words: a bank of mist, thinner and thinner towards its end. */
+  .sign::before {
+    content: "";
+    position: absolute;
+    inset: -8rem -11rem -7rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(var(--bg-rgb) / 78%), rgb(var(--bg-rgb) / 70%) 52%, rgb(var(--bg-rgb) / 22%) 82%, transparent);
+    pointer-events: none;
+  }
+
+  .sign > h3 {
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.75rem, min(8.4vw, 6svh), 2.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  .sign > h3 > a {
+    text-decoration-thickness: 1px;
+  }
+
+  .sign > :not(h3) {
+    max-width: 30rem;
+    color: color-mix(in srgb, var(--fg) 55%, var(--fg-2));
+  }
+
+  .sign > .sign-date {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sign > ul {
+    margin-top: 0.75rem;
+  }
+
+  .sign > ul > li + li {
+    margin-top: 0.25rem;
+  }
+
+  .sign > .go {
+    margin-top: 0.5rem;
+    color: var(--fg);
+  }
+
+  @media (max-height: 38rem) {
+    .sign > ul {
+      display: none;
+    }
+  }
+
+  /* The date of a single day is painted on the boards already, right in front of the visitor's feet. */
+  @media (min-height: 34rem) {
+    .lake[data-live] ~ .signs .sign-date:not([data-range]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* With room beside the jetty they stand over the water, at the height of the lamps. */
+  @media (min-aspect-ratio: 13/10) {
+    .sign {
+      bottom: 30%;
+      left: 52.5%;
+      width: min(40rem, 47.5% - max(var(--gutter), env(safe-area-inset-right)));
+    }
+
+    .sign::before {
+      inset: -9rem -34rem -8rem -16rem;
+      background: radial-gradient(closest-side, rgb(var(--bg-rgb) / 74%), rgb(var(--bg-rgb) / 66%) 46%, rgb(var(--bg-rgb) / 20%) 80%, transparent);
+    }
+
+    /* Its link hangs lowest, right among the lights on the water. */
+    .sign[data-end]::before {
+      inset: -9rem -30rem -13rem -20rem;
+    }
+
+    .sign > h3 {
+      font-size: clamp(1.625rem, min(3.7vw, 6.6svh), 4.5rem);
+    }
+  }
+
+  @media (min-aspect-ratio: 3/2) {
+    .sign {
+      left: 48.5%;
+      width: min(44rem, 51.5% - max(var(--gutter), env(safe-area-inset-right)));
+    }
+
+    /* The last one stands beside the house. */
+    .sign[data-end] {
+      bottom: 34%;
+      left: 57%;
+      width: min(38rem, 43% - max(var(--gutter), env(safe-area-inset-right)));
+    }
+  }
+
+  /* ── The way in small: a lamp for every stop ─────────── */
+  .walk-rail {
+    --y: 0.75rem;
+    position: absolute;
+    top: calc(100svh - max(1rem, env(safe-area-inset-bottom)) - 2.875rem);
+    left: max(var(--gutter), env(safe-area-inset-left));
+    right: calc(max(1rem, env(safe-area-inset-right)) + 4.375rem);
+    z-index: 1;
+    height: 2.875rem;
+  }
+
+  .walk-rail > i {
+    position: absolute;
+    top: calc(var(--y) - 1px);
+    right: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--line-2);
+  }
+
+  /* The part they have walked, and where they are now. */
+  .walk-rail > i::before,
+  .walk-rail > i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: scaleX(var(--way, 0));
+    transform-origin: 0 0;
+  }
+
+  .walk-rail > i::after {
+    inset: -5px 0 auto -2px;
+    height: 12px;
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 4px 100%;
+    transform: translateX(calc(var(--way, 0) * 100%));
+  }
+
+  .walk-rail li {
+    position: absolute;
+    left: calc(var(--stop) / var(--stops) * 100%);
+  }
+
+  .walk-rail button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: clamp(1.75rem, 8vw, 6.5rem);
+    height: 2.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.375rem;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+    translate: -50%;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  /* The lamp. */
+  .walk-rail button::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--y) - 5px);
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 2px var(--fg-3);
+    transition:
+      background-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out),
+      scale var(--dur-4) var(--ease-spring);
+  }
+
+  .walk-rail button[data-lit]::before {
+    background: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  /* Its glow. A soft circle, because a blurred shadow takes browsers far longer to prepare. */
+  .walk-rail button::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--y) - 1.0625rem);
+    left: calc(50% - 1.0625rem);
+    z-index: -1;
+    width: 2.125rem;
+    height: 2.125rem;
+    background: radial-gradient(closest-side in srgb, color-mix(in srgb, var(--accent) 50%, transparent), transparent);
+    pointer-events: none;
+    transition: scale var(--dur-4) var(--ease-out);
+  }
+
+  .walk-rail button:not([data-lit])::after {
+    scale: 0;
+  }
+
+  .walk-rail button:is(:hover, [aria-current])::before {
+    scale: 1.4;
+  }
+
+  .walk-rail button:is(:hover, [aria-current]) {
+    color: var(--fg);
+  }
+
+  /* The dates need room. Without it, the lamps alone say how far along they are. */
+  @media (max-width: 63.99rem) {
+    .walk-rail span {
+      display: none;
+    }
+  }
+}

@@ -1,148 +1,70 @@
-import type { Metadata } from "next";
-import { Geist, JetBrains_Mono } from "next/font/google";
-import "./globals.css";
-import ClientLayout from "./ClientLayout";
-import { Analytics } from "@vercel/analytics/react";
-import { SITE } from "@/data/site";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Special_Gothic } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ReturnToPlace } from "@/components/layout/ReturnToPlace";
 import { ADSENSE_CLIENT, adsenseEnabled } from "@/lib/adsense";
+import { preferenceScript } from "@/lib/preferences";
+import { site } from "@/lib/site";
+import "./globals.css";
 
-/* Two families, deliberately: Geist carries display and body, JetBrains Mono
-   carries technical metadata. Dropped Inter and Space Grotesk — four font
-   families was payload without hierarchy. */
-const geist = Geist({
+/** One family, two cuts: wide for headings, regular for reading. `wdth` is the axis between them. */
+const sans = Special_Gothic({
   subsets: ["latin"],
-  variable: "--font-geist",
-  display: "swap",
+  axes: ["wdth"],
+  variable: "--font-special-gothic",
+  // Next.js has no metrics for this family, so the matching fallback is written by hand in base.css.
+  adjustFontFallback: false,
+  fallback: ["Special Gothic Fallback"],
 });
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
-export const viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#08090b",
-};
-
-const title = "Gaurav Tiwari — Software Engineer, Data Engineer, AI Systems";
-const description =
-  "I build production-grade software, data systems and AI-powered products. Full-stack applications, data platforms, distributed systems and AI workflows engineered end-to-end.";
+// Code isn't on every page, so the browser fetches this when it meets it.
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 export const metadata: Metadata = {
-  title: {
-    default: title,
-    template: "%s — Gaurav Tiwari",
-  },
-  description,
-  metadataBase: new URL(SITE.url),
-  alternates: {
-    canonical: "/",
-  },
-  keywords: [
-    "Gaurav Tiwari",
-    "Software Engineer",
-    "Data Engineer",
-    "AI Engineer",
-    "Next.js Developer",
-    "Python Developer",
-    "Data Engineering",
-    "Distributed Systems",
-    "AI Systems",
-    "TypeScript",
-    "PostgreSQL",
-    "Kafka",
-    "Spark",
-    "Airflow",
-  ],
-  authors: [{ name: "Gaurav Tiwari", url: SITE.url }],
-  creator: "Gaurav Tiwari",
-  openGraph: {
-    title,
-    description,
-    url: SITE.url,
-    siteName: "Gaurav Tiwari",
-    type: "website",
-    locale: "en_US",
-    images: [
-      {
-        url: "/api/og",
-        width: 1200,
-        height: 630,
-        alt: "Gaurav Tiwari — Software Engineer, Data Engineer, AI Systems",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/api/og"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true },
-  },
+  metadataBase: new URL(site.url),
+  title: { default: site.title, template: `%s — ${site.name}` },
+  description: site.description,
+  applicationName: site.name,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  formatDetection: { telephone: false, address: false, email: false },
+  // Proves site ownership to AdSense without loading any ad code.
+  ...(adsenseEnabled() ? { other: { "google-adsense-account": ADSENSE_CLIENT } } : {}),
 };
 
-/* Structured data. Only facts that appear in the CV. */
-const personSchema = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Gaurav Tiwari",
-  url: SITE.url,
-  jobTitle: "Software Engineer, Data Engineer",
-  description,
-  email: `mailto:${SITE.email}`,
-  alumniOf: {
-    "@type": "CollegeOrUniversity",
-    name: "Lovely Professional University",
-  },
-  knowsAbout: [
-    "Software Engineering",
-    "Data Engineering",
-    "Distributed Systems",
-    "AI Systems",
-    "TypeScript",
-    "Python",
-    "SQL",
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: site.themeColor.dark },
+    { media: "(prefers-color-scheme: light)", color: site.themeColor.light },
   ],
-  sameAs: [SITE.github, SITE.linkedin],
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  /* AdSense verification + Auto ads. Rendered only when a real publisher
-     ID is configured via NEXT_PUBLIC_ADSENSE_CLIENT — never a fake ID.
-     Actual personalised ad slots additionally require visitor consent
-     (see ConsentBanner) and are placed only on content-rich pages. */
-  const adsense = adsenseEnabled();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Vercel's scripts exist only on Vercel. Elsewhere they would be 404s.
+  const onVercel = Boolean(process.env.VERCEL);
+
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${sans.variable} ${mono.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <head>
-        {adsense && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-            crossOrigin="anonymous"
-          />
-        )}
+        <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
       </head>
-      <body className={`${geist.variable} ${mono.variable}`}>
-        <ClientLayout>{children}</ClientLayout>
-        <Analytics />
-        <script
-          type="application/ld+json"
-          // Static, locally-authored object — no user input reaches this.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
-        />
+      <body>
+        {children}
+        <ReturnToPlace />
+        {onVercel ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
       </body>
     </html>
   );

@@ -1,27 +1,30 @@
-# Gaurav Tiwari | Engineering Portfolio
+# Gaurav Tiwari's portfolio
 
-Personal portfolio for software engineering, data engineering, and AI systems work. Built with Next.js and React, it brings together selected projects, engineering approach, experience, skills, GitHub activity, writing, and contact details.
+The source of [hellogaurav.me](https://hellogaurav.me): projects with their architecture, case studies, writing, and a few ways to get in touch.
 
-## Features
+![The home page at night: a lit glass house with three floors at the edge of a lake](docs/screenshots/home-dark-desktop.jpg)
 
-- Responsive portfolio homepage with project case studies and systems architecture
-- Project pages, technical blog, and reading progress indicators
-- GitHub repository and profile data, with graceful fallback when the API is unavailable
-- Contact form with optional email delivery through Resend
-- Password-protected admin area for managing blog posts
-- Open Graph image generation
+![The résumé as a walk: a figure with a yellow backpack on a lit jetty, the date Jun 2026 painted on the planks and a heading next to it](docs/screenshots/walk-desktop.jpg)
 
-## Tech Stack
+The design takes one word literally. [PyLake](https://github.com/gauravtiwarrii/pylake), the project it leads with, is a data lakehouse, so the site is a glass house on a lake. Scroll, and the camera crosses the water, goes in and takes the lift, while eight messy orders are refined floor by floor: Bronze, Silver, Gold. The main projects are its rooms, the résumé is a walk along the jetty, the skills are its windows, and the light theme is the morning after. A small demo lets you break the cleaning rules and watch the totals go wrong.
 
-- Next.js 16 with the App Router
-- React 19 and TypeScript
-- Tailwind CSS and CSS Modules
-- Markdown blog content parsed with `gray-matter` and rendered with `react-markdown`
-- Resend for optional contact email delivery
+## What's here
 
-## Getting Started
+| Page | What it does |
+| --- | --- |
+| `/` | The way through the house, four featured projects, a résumé you can walk through or read as a list, skills traced to projects, live GitHub activity, writing, contact |
+| `/projects` | Every project, with search and filters that live in the address |
+| `/projects/[slug]` | Case studies with interactive architecture diagrams |
+| `/blog` | Articles in Markdown and MDX, with [RSS](https://hellogaurav.me/rss.xml) |
+| `/hire` | A 60-second summary for recruiters that prints on paper |
+| `/engineer` | The same content as a code editor, with a pretend terminal |
+| `/admin` | A password-protected editor for articles |
 
-Requirements: Node.js 20 or later and npm.
+There is also a command palette (`Ctrl K` or `⌘ K`) and an assistant that answers from the site's own content. The assistant works without an AI service. Connect one and it uses that instead, and says so.
+
+## Run it
+
+You need Node.js 22 or later.
 
 ```bash
 git clone https://github.com/gauravtiwarrii/portfolio-gt.git
@@ -30,73 +33,55 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000). No configuration is needed: features that depend on an outside service switch themselves off until you add their keys. Copy `.env.example` to `.env.local` to see what's available.
 
-## Environment Variables
+## Commands
 
-Create a `.env.local` file in the project root as needed:
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Development server. Drafts are visible here and nowhere else |
+| `npm run build`, `npm start` | Production build and server |
+| `npm run check` | Types, lint and unit tests |
+| `npm run test:e2e` | Builds the site with test values and checks it in Chromium. Run `npx playwright install chromium` once |
+| `npm run links` | Checks that every outside link still answers |
+| `npm run icons` | Rebuilds the technology icons after a skill is added |
+| `npm run brand` | Rebuilds the favicon and app icons from the monogram |
 
-| Variable | Purpose | Required |
-| --- | --- | --- |
-| `ADMIN_PASSWORD` | Password for the admin login | Only for admin access |
-| `RESEND_API_KEY` | Sends contact form submissions by email; without it, submissions are saved locally in development | No |
-| `GITHUB_TOKEN` | Authenticates GitHub API requests to increase the available rate limit | No |
-| `NEXT_PUBLIC_APP_URL` | Canonical site URL used in site metadata and links | No; defaults to `https://hellogaurav.me` |
-| `NEXT_PUBLIC_BASE_URL` | Base URL used by the admin editor for API requests | No; defaults to `http://localhost:3000` |
-| `NEXT_PUBLIC_ADSENSE_CLIENT` | Google AdSense publisher ID (format `ca-pub-…`); enables the verification script | No; ads stay off until set |
-| `NEXT_PUBLIC_ADSENSE_SLOT_CONTENT` | Ad unit ID for in-content slots on articles/projects; leave empty to show no ads | No |
+## How it's put together
 
-Example:
+Next.js 16 with the App Router, React 19, TypeScript in strict mode and Tailwind CSS 4. Pages are server components and render to static HTML. JavaScript is added only where something is interactive, and the site stays readable without it.
 
-```env
-ADMIN_PASSWORD=your-admin-password
-RESEND_API_KEY=re_your_api_key
-GITHUB_TOKEN=github_pat_your_token
-NEXT_PUBLIC_APP_URL=https://example.com
-NEXT_PUBLIC_BASE_URL=https://example.com
+```text
+content/blogs/     Articles, as .md or .mdx
+src/
+  app/             Routes. (site) holds the public pages, admin and api the rest
+  components/      Grouped by feature: projects, chat, engineer, world…
+  content/         Case studies and legal text
+  data/            Profile, projects, experience, skills, certifications
+  lib/             Logic without markup: search, diagrams, rate limits, schema
+  styles/          Design tokens and component styles
+scripts/           Icons, link checks, and the renderer that lights the house
+tests/
+  unit/            Vitest
+  e2e/             Playwright and axe
 ```
 
-Keep secrets out of source control. Without `RESEND_API_KEY`, contact submissions are saved to `data/messages.json`; use persistent storage when deploying to an ephemeral serverless filesystem.
+A few decisions worth knowing about:
 
-## Routes
+- **The live world is optional.** The page ships still pictures. Capable devices draw the same views live once the page has settled, with WebGL 2 and no 3D library. Slow devices, data savers and people who prefer less motion keep the stills, and every word reads the same without any of it.
+- **The house is made here.** `scripts/lakehouse` holds the model and a small path tracer that works out the light ahead of time, floor by floor. So the floors can light up one by one, and one model serves night and morning.
+- **Scrolling stays the browser's.** The camera, the doors and the letters follow the page. Nothing takes over the wheel.
+- **One switch controls all motion.** It follows the system setting, and visitors can change it in the footer.
+- **Numbers are real or absent.** GitHub figures come from its API and are refreshed every hour, in the background, so nobody waits for them. When the API doesn't answer, the section says so.
+- **The contact form tells the truth.** It reports success only after the email service has accepted the message.
 
-- `/` - portfolio homepage
-- `/projects` - project index
-- `/projects/[slug]` - project case study
-- `/blog` - writing index
-- `/blog/[slug]` - blog post
-- `/admin/login` - admin sign-in
-- `/admin` - blog management dashboard
-- `/api/contact` - contact form endpoint
-- `/api/github` - GitHub profile and repository data
+## Guides
 
-The `/about` and `/contact` paths redirect to their corresponding homepage sections.
+- [CONTENT_GUIDE.md](CONTENT_GUIDE.md): change text, add projects, write articles
+- [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): colour, type, motion and component rules
+- [DEPLOYMENT.md](DEPLOYMENT.md): environment variables, Vercel, email, domain
+- [PROJECT_STATUS.md](PROJECT_STATUS.md): decisions, what was tested, and what's left
 
-## Blog Content
+## Credits
 
-Blog posts are Markdown files in `content/blogs/`. Include front matter for the title, excerpt, date, and read time; tags and a cover image are optional.
-
-```md
----
-title: Example post
-excerpt: A short summary of the post.
-date: 2026-01-15
-readTime: 5 min read
-tags:
-  - Data Engineering
-coverImage: /images/example.jpg
----
-
-Post content goes here.
-```
-
-## Scripts
-
-```bash
-npm run dev     # Start the development server
-npm run lint    # Run ESLint
-npm run build   # Create a production build
-npm run start   # Serve the production build
-```
-
-Deploy on a Node.js-compatible host such as Vercel. Configure the required environment variables in the host's project settings before enabling admin access or email delivery.
+The typeface is [Special Gothic](https://github.com/AlistairMcCready/Special-Gothic), under the [SIL Open Font License](src/assets/fonts/LICENSE.txt), with [Geist Mono](https://vercel.com/font) for code. Technology icons come from [Simple Icons](https://simpleicons.org).

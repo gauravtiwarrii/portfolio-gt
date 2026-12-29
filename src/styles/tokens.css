@@ -1,0 +1,173 @@
+/*
+ * Design tokens. One place at two times of day: "dark" is night on the lake,
+ * "light" is the morning after. Light overrides colour and shadow only: type,
+ * space, radii and motion are shared.
+ */
+:root {
+  color-scheme: dark;
+
+  /*
+   * Ground: the water at night. The views fade into it. The channels are there for
+   * those fades: gradients of mixed colours cost a browser far more to set up.
+   */
+  --bg-rgb: 8 14 21;
+  --bg: rgb(var(--bg-rgb));
+  --bg-2: #0c141d;
+  --surface: #111b26;
+  --surface-2: #182432;
+  --surface-3: #213040;
+
+  /* Text. --fg-3 is the lightest shade allowed for small text (AA on every ground). */
+  --fg: #ecf2f7;
+  --fg-2: #abbbc9;
+  --fg-3: #8c9dac;
+  --faint: #5e7183; /* decoration only */
+
+  /* Hairlines */
+  --line: rgb(190 215 235 / 0.11);
+  --line-2: rgb(190 215 235 / 0.22);
+
+  /* Lamplight: focus, selection, links in running text, whatever is switched on. */
+  --accent: #ffcf9c;
+  --accent-soft: rgb(255 207 156 / 0.13);
+  --on-accent: #1a1108;
+  /* Water: the second voice, for data on the move. */
+  --water: #8ecbea;
+  --water-soft: rgb(142 203 234 / 0.12);
+  --green: #74dcb0;
+  --green-soft: rgb(116 220 176 / 0.12);
+  --red: #ff9e92;
+
+  /* Metals. Reserved for the raw-to-refined story. */
+  --bronze: #dd9762;
+  --silver: #bccddc;
+  --gold: #f0c363;
+  --bronze-soft: rgb(221 151 98 / 0.14);
+  --silver-soft: rgb(188 205 220 / 0.12);
+  --gold-soft: rgb(240 195 99 / 0.14);
+
+  /* The one loud control on a page. */
+  --solid: #ffd9ac;
+  --solid-hover: #ffe7cb;
+  --on-solid: #1a1108;
+
+  /* Depth */
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 0 0 1px var(--line), 0 18px 48px -20px rgb(1 5 10 / 0.8);
+  --shadow-3: 0 0 0 1px var(--line), 0 44px 90px -34px rgb(1 5 10 / 0.95);
+
+  /* Code */
+  --code-bg: #0a1119;
+
+  /* Buttons that destroy something. Same in both themes, white text on top. */
+  --danger: #b8322a;
+
+  /* Radii. Panes of glass are nearly square, things you press are a little rounder. */
+  --r-1: 4px;
+  --r-2: 7px;
+  --r-3: 10px;
+  --r-4: 16px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* A heavy door on a good hinge: quick to answer, slow to close the last bit. */
+  --ease-door: cubic-bezier(0.3, 0.55, 0.45, 1);
+  /* A handle let go. Goes 8% too far and comes back, over --dur-4. */
+  --ease-spring: linear(0, 0.078, 0.255, 0.465, 0.665, 0.829, 0.95, 1.027, 1.069, 1.083, 1.08, 1.066, 1.049, 1.032, 1.017, 1.006, 0.999, 0.995, 1);
+  --dur-1: 150ms;
+  --dur-2: 240ms;
+  --dur-3: 380ms;
+  --dur-4: 520ms;
+
+  /* Layout */
+  --shell: 92rem;
+  --gutter: clamp(1.25rem, 0.5rem + 3.2vw, 4rem);
+  --section: clamp(3.5rem, 2.4rem + 4.4vw, 6.75rem);
+  --nav-h: 4.5rem;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-rgb: 232 238 241;
+  --bg: rgb(var(--bg-rgb));
+  --bg-2: #dee6ea;
+  --surface: #f8fbfc;
+  --surface-2: #eff4f6;
+  --surface-3: #d6e0e5;
+
+  --fg: #0d1b25;
+  --fg-2: #3b4e5b;
+  --fg-3: #4c5f6b;
+  --faint: #7f929e;
+
+  --line: rgb(13 42 58 / 0.14);
+  --line-2: rgb(13 42 58 / 0.27);
+
+  --accent: #8a4513;
+  --accent-soft: rgb(168 92 32 / 0.13);
+  --on-accent: #ffffff;
+  --water: #17607f;
+  --water-soft: rgb(23 96 127 / 0.1);
+  --green: #0f6645;
+  --green-soft: rgb(15 102 69 / 0.1);
+  --red: #a92a20;
+
+  --bronze: #8f4d1c;
+  --silver: #4a5e6e;
+  --gold: #75540a;
+  --bronze-soft: rgb(143 77 28 / 0.12);
+  --silver-soft: rgb(74 94 110 / 0.12);
+  --gold-soft: rgb(117 84 10 / 0.13);
+
+  --solid: #0d1b25;
+  --solid-hover: #1c3341;
+  --on-solid: #ffffff;
+
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 0 0 1px var(--line), 0 16px 40px -18px rgb(13 42 58 / 0.28);
+  --shadow-3: 0 0 0 1px var(--line), 0 40px 80px -36px rgb(13 42 58 / 0.42);
+
+  --code-bg: #f8fbfc;
+}
+
+/* Visitors without JavaScript still get their system theme. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg-rgb: 232 238 241;
+    --bg: rgb(var(--bg-rgb));
+    --bg-2: #dee6ea;
+    --surface: #f8fbfc;
+    --surface-2: #eff4f6;
+    --surface-3: #d6e0e5;
+    --fg: #0d1b25;
+    --fg-2: #3b4e5b;
+    --fg-3: #4c5f6b;
+    --faint: #7f929e;
+    --line: rgb(13 42 58 / 0.14);
+    --line-2: rgb(13 42 58 / 0.27);
+    --accent: #8a4513;
+    --accent-soft: rgb(168 92 32 / 0.13);
+    --on-accent: #ffffff;
+    --water: #17607f;
+    --water-soft: rgb(23 96 127 / 0.1);
+    --green: #0f6645;
+    --green-soft: rgb(15 102 69 / 0.1);
+    --red: #a92a20;
+    --bronze: #8f4d1c;
+    --silver: #4a5e6e;
+    --gold: #75540a;
+    --bronze-soft: rgb(143 77 28 / 0.12);
+    --silver-soft: rgb(74 94 110 / 0.12);
+    --gold-soft: rgb(117 84 10 / 0.13);
+    --solid: #0d1b25;
+    --solid-hover: #1c3341;
+    --on-solid: #ffffff;
+    --shadow-1: 0 0 0 1px var(--line);
+    --shadow-2: 0 0 0 1px var(--line), 0 16px 40px -18px rgb(13 42 58 / 0.28);
+    --shadow-3: 0 0 0 1px var(--line), 0 40px 80px -36px rgb(13 42 58 / 0.42);
+    --code-bg: #f8fbfc;
+  }
+}

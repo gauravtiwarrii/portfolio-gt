@@ -1,0 +1,389 @@
+/* The skills as the front of a building. Floors are fields, windows are technologies. */
+@layer components {
+  .tech-letter {
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .facade-board {
+    --lamp-high: #ffeccf;
+    --lamp-low: #f5ae6b;
+    --lamp-ink: #1d1206;
+    --mullion: #05090e;
+    --pane-high: rgb(158 196 226 / 0.2);
+    --pane-low: rgb(158 196 226 / 0.07);
+    --slab: #1b2836;
+    container-type: inline-size;
+  }
+
+  [data-theme="light"] .facade-board {
+    --lamp-high: #fff0cf;
+    --lamp-low: #ffc988;
+    --mullion: #9fb2bd;
+    --pane-high: #f4f9fb;
+    --pane-low: #d3e0e6;
+    --slab: #c2d0d8;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .facade-board {
+      --lamp-high: #fff0cf;
+      --lamp-low: #ffc988;
+      --mullion: #9fb2bd;
+      --pane-high: #f4f9fb;
+      --pane-low: #d3e0e6;
+      --slab: #c2d0d8;
+    }
+  }
+
+  .facade-pick {
+    max-width: 24rem;
+    margin-block: 2rem 1.5rem;
+  }
+
+  /* On a small screen one select does the work of the list and the key. */
+  .lineage-projects,
+  .facade-tiers {
+    display: none;
+  }
+
+  .lineage-project,
+  .tier {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5625rem;
+    min-height: 2.5rem;
+    font-size: 1.0625rem;
+    color: var(--fg-2);
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .lineage-project::after,
+  .tier::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0.25rem;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+
+  .lineage-project:is(:hover, [data-lit], [aria-pressed="true"]),
+  .tier:is(:hover, [aria-pressed="true"]) {
+    color: var(--fg);
+  }
+
+  .lineage-project[data-lit]::after,
+  .tier[aria-pressed="true"]::after {
+    transform: none;
+  }
+
+  .tier-pane {
+    position: relative;
+    overflow: hidden;
+    width: 0.9375rem;
+    height: 1.125rem;
+    background: linear-gradient(170deg, var(--pane-high), var(--pane-low) 70%), var(--mullion);
+  }
+
+  /* ── The building ────────────────────────────────────── */
+  .facade {
+    position: relative;
+    overflow: clip;
+    display: grid;
+    gap: 0.625rem;
+    padding-block: 0.625rem;
+    background: var(--slab);
+  }
+
+  .facade-floor {
+    background: var(--mullion);
+  }
+
+  .facade-torch {
+    display: none;
+  }
+
+  .facade-floor h3 {
+    padding: 0.375rem 0.625rem 0.5rem;
+    background: var(--slab);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .facade-floor ul {
+    --across: 3;
+    display: grid;
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+    gap: 3px;
+    padding-block: 3px;
+  }
+
+  .skill,
+  .blank-pane {
+    background: linear-gradient(170deg, var(--pane-high), var(--pane-low) 70%);
+  }
+
+  /* Glass is never perfectly flat, so neighbours catch the sky a little differently. */
+  .facade-floor li:nth-child(3n + 2) .skill,
+  .blank-pane:nth-child(3n + 2) {
+    background: linear-gradient(162deg, var(--pane-high), var(--pane-low) 48%);
+  }
+
+  .facade-floor li:nth-child(5n + 4) .skill,
+  .blank-pane:nth-child(5n + 4) {
+    background: linear-gradient(176deg, var(--pane-high) 12%, var(--pane-low) 96%);
+  }
+
+  .skill {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.25rem;
+    width: 100%;
+    height: 100%;
+    min-height: 3.375rem;
+    padding: 0.5rem 0.625rem 0.4375rem;
+    text-align: left;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    color: var(--fg);
+    transition: color var(--dur-3) var(--ease-out) var(--wait, 0s);
+  }
+
+  /* The lamp in the room behind. */
+  .skill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--lamp-high), var(--lamp-low));
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-out) var(--wait, 0s);
+  }
+
+  .skill[data-lit] {
+    color: var(--lamp-ink);
+  }
+
+  .skill[data-lit]::before {
+    opacity: 1;
+  }
+
+  [data-theme="dark"] .skill[data-lit] {
+    z-index: 1;
+    box-shadow: 0 0 1.75rem -0.375rem rgb(255 190 120 / 0.55);
+  }
+
+  /* Blinds down: studied, not used in anything public. */
+  .skill[data-tier="explored"]::after,
+  .tier[data-tier="explored"] > .tier-pane::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-linear-gradient(in srgb, transparent 0 4px, color-mix(in srgb, var(--mullion) 62%, transparent) 4px 6px);
+  }
+
+  .tier[data-tier="core"] > .tier-pane::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--lamp-high), var(--lamp-low));
+  }
+
+  .tier[data-tier="working"] > .tier-pane::after {
+    content: "";
+    position: absolute;
+    inset: 45% 0 0;
+    background: var(--lamp-low);
+  }
+
+  @media (hover: hover) {
+    .skill:not([data-lit]):hover::before {
+      opacity: 0.22;
+      transition-delay: 0s;
+    }
+
+    [data-theme="dark"][data-motion="full"] .facade-torch {
+      position: absolute;
+      left: -14rem;
+      top: -14rem;
+      z-index: 2;
+      display: block;
+      width: 28rem;
+      height: 28rem;
+      background: radial-gradient(closest-side, rgb(255 208 156 / 0.2), rgb(255 208 156 / 0.07) 55%, transparent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-3) var(--ease-out);
+    }
+
+    .facade:hover > .facade-torch {
+      opacity: 1;
+    }
+  }
+
+  /* Before anyone has scrolled this far the lamps are still off. */
+  .facade[data-asleep] .skill[data-lit] {
+    color: var(--fg);
+    box-shadow: none;
+  }
+
+  .facade[data-asleep] .skill::before {
+    opacity: 0;
+  }
+
+  .skill[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    z-index: 2;
+  }
+
+  .skill:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+    z-index: 3;
+  }
+
+  /* Empty rooms fill each floor to its end, however many windows go across. */
+  .blank-pane {
+    display: none;
+    min-height: 3.375rem;
+  }
+
+  @container (width < 32rem) {
+    .blank-pane[data-across~="3"] {
+      display: block;
+    }
+  }
+
+  @container (32rem <= width < 46rem) {
+    .blank-pane[data-across~="4"] {
+      display: block;
+    }
+  }
+
+  @container (46rem <= width < 60rem) {
+    .blank-pane[data-across~="6"] {
+      display: block;
+    }
+  }
+
+  @container (60rem <= width < 76rem) {
+    .blank-pane[data-across~="8"] {
+      display: block;
+    }
+  }
+
+  @container (width >= 76rem) {
+    .blank-pane[data-across~="10"] {
+      display: block;
+    }
+  }
+
+  /* Stays in sight while the building is, so a tap on any window is answered at once. */
+  .facade-caption {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    min-height: 4.75rem;
+    padding: 1rem 4.5rem 1rem 0;
+    background: var(--bg);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    color: var(--fg-2);
+  }
+
+  @container (width >= 32rem) {
+    .facade-floor ul {
+      --across: 4;
+    }
+  }
+
+  @container (width >= 46rem) {
+    .facade-pick {
+      display: none;
+    }
+
+    .facade-head {
+      display: grid;
+      gap: 2rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .lineage-projects,
+    .facade-tiers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.625rem;
+    }
+
+    .facade-tiers {
+      margin-top: 1.25rem;
+    }
+
+    .facade-floor {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+    }
+
+    .facade-floor h3 {
+      padding: 0.75rem 1rem 0.75rem 0.875rem;
+      line-height: 1.3;
+    }
+
+    .skill,
+    .blank-pane {
+      min-height: 4rem;
+    }
+
+    .facade-floor ul {
+      --across: 6;
+    }
+  }
+
+  @container (width >= 60rem) {
+    .facade-head {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: end;
+      gap: 5rem;
+      margin-bottom: 3rem;
+    }
+
+    .facade-floor ul {
+      --across: 8;
+    }
+  }
+
+  @container (width >= 76rem) {
+    .facade-floor {
+      grid-template-columns: 10.5rem minmax(0, 1fr);
+    }
+
+    .facade-floor ul {
+      --across: 10;
+    }
+
+    .skill,
+    .blank-pane {
+      min-height: 4.25rem;
+    }
+  }
+}
