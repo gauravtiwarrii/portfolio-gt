@@ -72,6 +72,18 @@ const contentSecurityPolicy = Object.entries(directives)
   .map(([name, values]) => [name, ...values].join(" "))
   .join("; ");
 
+/**
+ * The GATE study site had this domain first and lives on its own address now.
+ * Old links and bookmarks still reach it, so these names can't be pages here.
+ */
+const GATE_SITE = "https://gate.hellogaurav.me";
+const gatePages = [
+  "changelog", "claude", "coverage", "dashboard", "faq", "product", "readiness", "resources",
+  "guide", "ml-guide", "ml-guide.html", "learn", "topics", "syllabus", "revision", "planner",
+  "practice", "practice-da", "gate-ml-practice", "gate-ml-practice.html", "questions", "pyq",
+  "mock-test", "mock-da", "tutor",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -84,6 +96,17 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/admin/**": ["./content/blogs/**"],
     "/api/admin/**": ["./content/blogs/**"],
+  },
+  async redirects() {
+    return [
+      // Search engines were given addresses like /about/index.html, which only that site had.
+      { source: "/:path*/index.html", destination: `${GATE_SITE}/:path*`, permanent: true },
+      ...gatePages.map((page) => ({
+        source: `/${page}/:path*`,
+        destination: `${GATE_SITE}/${page}/:path*`,
+        permanent: true,
+      })),
+    ];
   },
   async headers() {
     return [

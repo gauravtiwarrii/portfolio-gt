@@ -61,7 +61,9 @@ Unless Upstash is connected, each server counts on its own, so the real limits a
 
 ## Domain
 
-Choose `hellogaurav.me` as the primary domain in **Settings → Domains** and let `www` redirect to it. Every canonical link, share image and sitemap entry uses the address in `NEXT_PUBLIC_APP_URL`, so the two should match. If you prefer `www`, change the variable instead.
+Choose `www.hellogaurav.me` as the primary domain in **Settings → Domains** and let `hellogaurav.me` redirect to it. Every canonical link, share image and sitemap entry uses the address in `NEXT_PUBLIC_APP_URL`, so set it to `https://www.hellogaurav.me`.
+
+The GATE study site had this domain first. `next.config.ts` forwards its old pages to `gate.hellogaurav.me`, which means their names, such as `/faq` or `/resources`, can't be pages here.
 
 ## Articles
 

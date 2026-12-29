@@ -101,6 +101,22 @@ test("feeds, icons and old addresses still answer", async ({ request }) => {
   }
 });
 
+// The GATE study site had this domain first. Its pages moved to an address of their own.
+test("old GATE links lead to the GATE site", async ({ request }) => {
+  for (const [path, target] of [
+    ["/ml-guide", "/ml-guide"],
+    ["/topics/deep-learning?from=mail", "/topics/deep-learning?from=mail"],
+    ["/learn/ai", "/learn/ai"],
+    ["/gate-ml-practice.html", "/gate-ml-practice.html"],
+    ["/about/index.html", "/about"],
+    ["/index.html", "/"],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(308);
+    expect(new URL(response.headers().location!).href, path).toBe(`https://gate.hellogaurav.me${target}`);
+  }
+});
+
 test("security headers are on every response", async ({ request }) => {
   for (const path of ["/", "/api/chat", "/resume.pdf", "/nope"]) {
     const headers = (await request.get(path)).headers();
