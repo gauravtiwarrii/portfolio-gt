@@ -183,7 +183,7 @@ export function answerLocally(input: string): LocalAnswer {
         .map((item) => `- ${projectLink(item)}: ${item.tagline}`)
         .join("\n")}\n\n[See all ${projects.length} projects](/projects)`,
     );
-  if (has(/\b(where|location|based|live|lives|from|city|country)\b/))
+  if (has(/\b(where|location|based|live|lives|from|home ?town|city|country)\b/))
     return found(`He is based in ${profile.location.current}, and his hometown is ${profile.location.hometown}.`);
   if (has(/\b(articles?|blog|writing|writes|read)\b/)) return found(`His articles are on the [writing page](/blog).`);
   if (has(/\b(who('s| is| are)|introduce|yourself|himself|summary)\b|\babout (gaurav|him|you)\b|^about\W*$/)) return found(about());

@@ -32,6 +32,7 @@ describe("answers without a model", () => {
     ["is he open to freelance work", "Open to internships"],
     ["send me the CV", resumes[0]!.href],
     ["what's his email", profile.email],
+    ["what is your hometown", profile.location.hometown],
   ])("%s", (question, expected) => expect(answerLocally(question).text).toContain(expected));
 
   it.each([

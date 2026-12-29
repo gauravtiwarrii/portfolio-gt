@@ -27,7 +27,7 @@ export const profile = {
     /** Where I live right now. Change this line when I move. */
     current: "Jalandhar, Punjab, India",
     currentShort: "Jalandhar, India",
-    hometown: "Jabalpur, Madhya Pradesh, India",
+    hometown: "Mirzapur, Uttar Pradesh, India",
     timeZone: "Asia/Kolkata",
     timeZoneLabel: "IST",
   },
