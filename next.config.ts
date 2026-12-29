@@ -129,6 +129,15 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       })),
+      // Without a name from here, Vercel sends the address as the file name, and browsers prefer
+      // that to the name in the link. routes.spec.ts keeps these in step with src/data/profile.ts.
+      ...[
+        ["/resume-data-engineer.pdf", "Gaurav-Tiwari-Data-Engineer-Resume.pdf"],
+        ["/resume.pdf", "Gaurav-Tiwari-Software-Engineer-Resume.pdf"],
+      ].map(([source, name]) => ({
+        source: source!,
+        headers: [{ key: "Content-Disposition", value: `inline; filename="${name}"` }],
+      })),
     ];
   },
 };

@@ -68,7 +68,7 @@ test("theme, resume and exit commands do what they say", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", before!);
   const download = page.waitForEvent("download");
   await type(page, "resume data");
-  expect((await download).suggestedFilename()).toBe("resume-data-engineer.pdf");
+  expect((await download).suggestedFilename()).toBe("Gaurav-Tiwari-Data-Engineer-Resume.pdf");
   await type(page, "exit");
   await expect(page).toHaveURL("/");
 });

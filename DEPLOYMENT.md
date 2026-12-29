@@ -72,7 +72,7 @@ Commit files to `content/blogs/` and push. The editor at `/admin` works on Verce
 ## After each release
 
 - [ ] The home page loads in both themes, on a computer and a phone
-- [ ] Both resumes download
+- [ ] Both resumes download, with your name in the file name
 - [ ] The contact form delivers a message to your inbox
 - [ ] The GitHub section shows numbers. If it says live numbers are paused, add `GITHUB_TOKEN`
 - [ ] `/sitemap.xml` and `/robots.txt` show your main address

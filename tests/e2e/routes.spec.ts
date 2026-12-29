@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resumeFileName, resumes } from "@/data/profile";
 import { expect, pages, test } from "./support";
 
 for (const path of pages) {
@@ -125,6 +126,15 @@ test("security headers are on every response", async ({ request }) => {
     expect(headers["x-content-type-options"], path).toBe("nosniff");
     expect(headers["strict-transport-security"], path).toContain("max-age=");
     expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+});
+
+// Vercel names a file after its address, and browsers prefer that to the name in the link.
+test("the server sends the resumes under their full names", async ({ request }) => {
+  for (const resume of resumes) {
+    const headers = (await request.get(resume.href)).headers();
+    expect(headers["content-type"]).toBe("application/pdf");
+    expect(headers["content-disposition"]).toBe(`inline; filename="${resumeFileName(resume)}"`);
   }
 });
 
